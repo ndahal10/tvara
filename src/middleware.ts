@@ -5,7 +5,7 @@ export function middleware(_request: NextRequest) {
     "default-src 'self'",
     // 'unsafe-inline' is required because Next.js injects inline hydration
     // scripts that cannot be nonce-tagged without reading headers() in layout.
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'unsafe-inline' https://apis.google.com",
     // Firebase Auth and Firestore network requests
     "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com",
     // Firebase Auth popup and Google OAuth iframe
