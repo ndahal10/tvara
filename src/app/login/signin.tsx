@@ -12,6 +12,7 @@ import {
 } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
+import { useAuth } from '@/context/AuthContext';
 
 async function getRedirectPath(uid: string): Promise<string> {
   const snap = await getDoc(doc(db, 'users', uid));
@@ -20,11 +21,30 @@ async function getRedirectPath(uid: string): Promise<string> {
 
 export default function Login() {
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Navigate once Firebase confirms the user is signed in. This drives
+  // navigation for all sign-in flows (popup, redirect, email/password) so we
+  // never race against a React state update that hasn't been applied yet.
+  useEffect(() => {
+    if (!authLoading && user) {
+      setLoading(true);
+      getRedirectPath(user.uid).then((path) => router.push(path));
+    }
+  }, [authLoading, user, router]);
+
+  // Catch errors from the redirect flow (popup-blocked fallback).
+  useEffect(() => {
+    getRedirectResult(auth).catch((err: unknown) => {
+      const message = err instanceof Error ? err.message : 'Something went wrong.';
+      setError(formatFirebaseError(message));
+    });
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,43 +52,26 @@ export default function Login() {
     setLoading(true);
 
     try {
-      let uid: string;
       if (mode === 'signin') {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        uid = cred.user.uid;
+        await signInWithEmailAndPassword(auth, email, password);
       } else {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        uid = cred.user.uid;
+        await createUserWithEmailAndPassword(auth, email, password);
       }
-      router.push(await getRedirectPath(uid));
+      // Navigation is handled by the auth-state useEffect above.
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong.';
       setError(formatFirebaseError(message));
-    } finally {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    setLoading(true);
-    getRedirectResult(auth)
-      .then(async (cred) => {
-        if (cred) router.push(await getRedirectPath(cred.user.uid));
-      })
-      .catch((err: unknown) => {
-        const message = err instanceof Error ? err.message : 'Something went wrong.';
-        setError(formatFirebaseError(message));
-      })
-      .finally(() => setLoading(false));
-  }, [router]);
 
   const handleGoogle = async () => {
     setError('');
     setLoading(true);
     try {
       const provider = new GoogleAuthProvider();
-      const cred = await signInWithPopup(auth, provider);
-      router.push(await getRedirectPath(cred.user.uid));
+      await signInWithPopup(auth, provider);
+      // Navigation is handled by the auth-state useEffect above.
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong.';
       if (message.includes('popup-blocked')) {
