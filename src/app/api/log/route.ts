@@ -130,7 +130,8 @@ async function getVerifiedUid(req: NextRequest): Promise<string | null> {
   try {
     const decoded = await getAdminAuth().verifyIdToken(token);
     return decoded.uid;
-  } catch {
+  } catch (err) {
+    console.error('verifyIdToken failed:', err instanceof Error ? err.message : String(err));
     return null;
   }
 }

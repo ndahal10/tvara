@@ -26,6 +26,6 @@ export const config = {
   matcher: [
     // Apply to all routes except Next.js internals and static assets, which
     // don't serve HTML and don't need a CSP header.
-    "/((?!_next/static|_next/image|favicon.ico).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/).*)",
   ],
 };

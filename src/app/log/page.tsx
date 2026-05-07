@@ -342,7 +342,7 @@ function LogForm() {
 
     let token: string;
     try {
-      token = await currentUser.getIdToken();
+      token = await currentUser.getIdToken(true);
     } catch {
       setApiError('Could not refresh your session. Please sign in again.');
       return;
