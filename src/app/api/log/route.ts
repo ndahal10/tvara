@@ -182,6 +182,15 @@ export async function POST(req: NextRequest) {
   // safeParse never throws — it returns { success, data } or { success, error }.
   // We use it here so we can return a structured 422 with the exact validation
   // failures rather than a generic 500.
+  // Reject oversized payloads before buffering them. The RunLog schema allows at
+  // most ~500-char notes plus a handful of numbers — 10 KB is generous headroom.
+  // We check Content-Length first (fast path for well-behaved clients); the
+  // underlying HTTP server's 4 MB default catches clients that omit the header.
+  const contentLength = req.headers.get("content-length");
+  if (contentLength && parseInt(contentLength, 10) > 10_000) {
+    return NextResponse.json({ error: "Request body too large" }, { status: 413 });
+  }
+
   let body: unknown;
   try {
     body = await req.json();
@@ -324,10 +333,12 @@ export async function POST(req: NextRequest) {
     // 3. max_tokens exceeded (stop_reason "max_tokens"):
     //    The response is truncated — JSON will be malformed and parsing will
     //    throw. Solution: raise max_tokens or tighten the prompt constraints.
-    const message = err instanceof Error ? err.message : String(err);
-    console.error("Claude call failed:", message);
+    // Log the full error server-side but return a generic message to the client.
+    // SDK error messages can contain internal details (request IDs, API keys in
+    // headers, service internals) that should never reach the browser.
+    console.error("Claude call failed:", err instanceof Error ? err.message : String(err));
     return NextResponse.json(
-      { error: `Claude error: ${message}` },
+      { error: "Plan generation failed — please try again" },
       { status: 502 }
     );
   }

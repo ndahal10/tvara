@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider,
 } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
@@ -47,6 +49,19 @@ export default function Login() {
     }
   };
 
+  useEffect(() => {
+    setLoading(true);
+    getRedirectResult(auth)
+      .then(async (cred) => {
+        if (cred) router.push(await getRedirectPath(cred.user.uid));
+      })
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : 'Something went wrong.';
+        setError(formatFirebaseError(message));
+      })
+      .finally(() => setLoading(false));
+  }, [router]);
+
   const handleGoogle = async () => {
     setError('');
     setLoading(true);
@@ -56,8 +71,12 @@ export default function Login() {
       router.push(await getRedirectPath(cred.user.uid));
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong.';
+      if (message.includes('popup-blocked')) {
+        // browser blocked the popup — fall back to full-page redirect
+        await signInWithRedirect(auth, new GoogleAuthProvider());
+        return; // page will navigate away; don't reset loading
+      }
       setError(formatFirebaseError(message));
-    } finally {
       setLoading(false);
     }
   };
