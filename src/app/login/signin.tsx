@@ -34,7 +34,9 @@ export default function Login() {
   useEffect(() => {
     if (!authLoading && user) {
       setLoading(true);
-      getRedirectPath(user.uid).then((path) => router.push(path));
+      getRedirectPath(user.uid)
+        .then((path) => router.push(path))
+        .catch(() => router.push('/onboarding'));
     }
   }, [authLoading, user, router]);
 
@@ -75,9 +77,16 @@ export default function Login() {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong.';
       if (message.includes('popup-blocked')) {
-        // browser blocked the popup — fall back to full-page redirect
-        await signInWithRedirect(auth, new GoogleAuthProvider());
-        return; // page will navigate away; don't reset loading
+        try {
+          // browser blocked the popup — fall back to full-page redirect
+          await signInWithRedirect(auth, new GoogleAuthProvider());
+          return; // page will navigate away; don't reset loading
+        } catch (redirectErr: unknown) {
+          const redirectMessage = redirectErr instanceof Error ? redirectErr.message : 'Something went wrong.';
+          setError(formatFirebaseError(redirectMessage));
+          setLoading(false);
+          return;
+        }
       }
       setError(formatFirebaseError(message));
       setLoading(false);
