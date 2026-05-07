@@ -13,6 +13,7 @@ export function middleware(_request: NextRequest) {
     "font-src 'self'",
     "img-src 'self' data: https://lh3.googleusercontent.com",
     "style-src 'self' 'unsafe-inline'",
+    "frame-ancestors 'self' https://*.vercel.app",
   ].join("; ");
 
   const response = NextResponse.next();
