@@ -1,19 +1,38 @@
 @import "tailwindcss";
 
+/* Tailwind dark: variant triggers on data-theme="dark" attribute */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ── Dark theme (default) — deep athletic navy ── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --color-bg:           #0f1117;
+  --color-surface:      #1a1d27;
+  --color-surface-2:    #242838;
+  --color-border:       #2e3347;
+  --color-text:         #f0f2ff;
+  --color-text-muted:   #8892b0;
+  --color-accent:       #4f46e5;
+}
+
+/* ── Light theme override — clean white ── */
+[data-theme="light"] {
+  --color-bg:           #ffffff;
+  --color-surface:      #f8fafc;
+  --color-surface-2:    #f1f5f9;
+  --color-border:       #e2e8f0;
+  --color-text:         #0f172a;
+  --color-text-muted:   #64748b;
+  --color-accent:       #2563eb;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-bg);
+  color: var(--color-text);
   font-family: Arial, Helvetica, sans-serif;
+  transition: background 0.3s ease, color 0.3s ease;
 }
