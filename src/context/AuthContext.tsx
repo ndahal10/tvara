@@ -1,41 +1,43 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-
-// ─── Shape of the context value ───────────────────────────────────────────────
+import { createClient } from '@/lib/supabase/client';
+import type { User } from '@supabase/supabase-js';
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
 }
 
-// ─── Context ──────────────────────────────────────────────────────────────────
-
 const AuthContext = createContext<AuthContextValue>({
   user: null,
   loading: true,
 });
-
-// ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // onAuthStateChanged fires once immediately with the current user (or null),
-    // then again whenever the user signs in or out.
-    // It returns an unsubscribe function — we return it from useEffect so React
-    // calls it on unmount, preventing a memory leak.
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
+    const supabase = createClient();
+
+    // Get the initial session state on mount.
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setUser(user);
       setLoading(false);
     });
 
-    return unsubscribe;
-  }, []); // empty array = run once when the component mounts
+    // onAuthStateChange fires once immediately with the current session,
+    // then again on every sign-in / sign-out / token refresh.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user ?? null);
+        setLoading(false);
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, loading }}>
@@ -43,8 +45,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     </AuthContext.Provider>
   );
 }
-
-// ─── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useAuth(): AuthContextValue {
   return useContext(AuthContext);

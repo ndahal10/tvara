@@ -1,31 +1,71 @@
-import { NextRequest, NextResponse } from "next/server";
+import { createServerClient } from '@supabase/ssr'
+import { NextResponse, type NextRequest } from 'next/server'
 
-export function middleware(_request: NextRequest) {
+export async function middleware(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request })
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll()
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          supabaseResponse = NextResponse.next({ request })
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          )
+        },
+      },
+    }
+  )
+
+  // getUser() validates the JWT with the Supabase auth server — always fresh.
+  const { data: { user } } = await supabase.auth.getUser()
+
+  const { pathname } = request.nextUrl
+  const isAdminPath = pathname.startsWith('/admin')
+  const isAdminLogin = pathname === '/admin/login'
+  const isAdmin = user?.app_metadata?.is_admin === true
+
+  // Protect all /admin/* except /admin/login
+  if (isAdminPath && !isAdminLogin && !isAdmin) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/admin/login'
+    return NextResponse.redirect(url)
+  }
+
+  // Already-admin users don't need to see the admin login page
+  if (isAdminLogin && isAdmin) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/admin'
+    return NextResponse.redirect(url)
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+  const supabaseWs = supabaseUrl.replace('https://', 'wss://')
+
   const csp = [
     "default-src 'self'",
-    // 'unsafe-inline' is required because Next.js injects inline hydration
-    // scripts that cannot be nonce-tagged without reading headers() in layout.
-    "script-src 'self' 'unsafe-inline' https://apis.google.com",
-    // Firebase Auth and Firestore network requests
-    "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com",
-    // Firebase Auth popup and Google OAuth iframe
-    "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+    "script-src 'self' 'unsafe-inline'",
+    `connect-src 'self' ${supabaseUrl} ${supabaseWs}`,
+    "frame-src 'none'",
     "font-src 'self'",
     "img-src 'self' data: https://lh3.googleusercontent.com",
     "style-src 'self' 'unsafe-inline'",
     "frame-ancestors 'self' https://*.vercel.app",
-  ].join("; ");
+  ].join('; ')
 
-  const response = NextResponse.next();
-  response.headers.set("Content-Security-Policy", csp);
+  supabaseResponse.headers.set('Content-Security-Policy', csp)
 
-  return response;
+  return supabaseResponse
 }
 
 export const config = {
   matcher: [
-    // Apply to all routes except Next.js internals and static assets, which
-    // don't serve HTML and don't need a CSP header.
-    "/((?!_next/static|_next/image|favicon.ico|api/).*)",
+    '/((?!_next/static|_next/image|favicon.ico|api/).*)',
   ],
-};
+}

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { collection, query, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
 import {
   ResponsiveContainer,
   LineChart,
@@ -14,9 +13,10 @@ import {
   BarChart,
   Bar,
 } from 'recharts';
-import { db } from '@/lib/firebase';
+import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import ThemeToggle from '@/components/ThemeToggle';
 import type { TrainingPlan, UserProfile, RunLog } from '@/lib/schemas';
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
@@ -29,12 +29,12 @@ function parseReasoning(text: string): string[] | null {
 }
 
 const TYPE_BADGE: Record<string, string> = {
-  easy:          'bg-emerald-100 text-emerald-700',
-  tempo:         'bg-orange-100 text-orange-700',
-  long:          'bg-blue-100 text-blue-700',
-  interval:      'bg-violet-100 text-violet-700',
-  rest:          'bg-gray-100 text-gray-400',
-  'cross-train': 'bg-teal-100 text-teal-700',
+  easy:          'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
+  tempo:         'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400',
+  long:          'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400',
+  interval:      'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400',
+  rest:          'bg-gray-100 text-gray-400 dark:bg-gray-700 dark:text-gray-500',
+  'cross-train': 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-400',
 };
 
 const TYPE_DOT: Record<string, string> = {
@@ -42,7 +42,7 @@ const TYPE_DOT: Record<string, string> = {
   tempo:         'bg-orange-400',
   long:          'bg-blue-400',
   interval:      'bg-violet-400',
-  rest:          'bg-gray-300',
+  rest:          'bg-gray-300 dark:bg-gray-600',
   'cross-train': 'bg-teal-400',
 };
 
@@ -57,12 +57,52 @@ function shortDate(iso: string) {
   return `${parseInt(m)}/${parseInt(d)}`;
 }
 
+// ─── Supabase row → domain type mappers ───────────────────────────────────────
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapProfile(row: any): UserProfile {
+  return {
+    name: row.name,
+    age: row.age,
+    gender: row.gender,
+    weightLbs: row.weight_lbs,
+    fitnessLevel: row.fitness_level,
+    weeklyMileageMiles: row.weekly_mileage_miles,
+    injuryHistory: row.injury_history ?? undefined,
+    availabilityDays: row.availability_days,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapRunLog(row: any): RunLog {
+  return {
+    date: row.date,
+    distanceMiles: row.distance_miles,
+    durationMinutes: row.duration_minutes,
+    averagePaceMinsPerMile: row.average_pace_mins_per_mile ?? undefined,
+    averageHeartRate: row.average_heart_rate ?? undefined,
+    maxHeartRate: row.max_heart_rate ?? undefined,
+    cadence: row.cadence ?? undefined,
+    notes: row.notes ?? undefined,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapPlan(row: any): TrainingPlan {
+  return {
+    generatedAt: row.generated_at,
+    promptVersion: row.prompt_version,
+    weeklyPlan: row.weekly_plan,
+    reasoning: row.reasoning,
+  };
+}
+
 // ─── Subcomponents ─────────────────────────────────────────────────────────────
 
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-      <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-5">
+    <section className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6">
+      <h2 className="text-sm font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-5">
         {title}
       </h2>
       {children}
@@ -72,7 +112,7 @@ function SectionCard({ title, children }: { title: string; children: React.React
 
 function EmptyChart({ message }: { message: string }) {
   return (
-    <div className="h-40 flex items-center justify-center text-sm text-gray-400">
+    <div className="h-40 flex items-center justify-center text-sm text-gray-400 dark:text-gray-500">
       {message}
     </div>
   );
@@ -89,22 +129,36 @@ function DashboardContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
 
-  const uid = user!.uid;
+  const userId = user!.id;
 
   useEffect(() => {
     async function fetchData() {
       try {
-        const [profileSnap, plansSnap, logsSnap] = await Promise.all([
-          getDoc(doc(db, 'users', uid)),
-          getDocs(query(collection(db, 'users', uid, 'plans'), orderBy('generatedAt', 'desc'), limit(1))),
-          getDocs(query(collection(db, 'users', uid, 'logs'), orderBy('date', 'desc'), limit(10))),
+        const supabase = createClient();
+
+        const [profileRes, planRes, logsRes] = await Promise.all([
+          supabase.from('profiles').select('*').eq('id', userId).single(),
+          supabase
+            .from('training_plans')
+            .select('*')
+            .eq('user_id', userId)
+            .eq('is_active', true)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          supabase
+            .from('run_logs')
+            .select('*')
+            .eq('user_id', userId)
+            .order('date', { ascending: false })
+            .limit(10),
         ]);
 
-        if (profileSnap.exists()) setProfile(profileSnap.data() as UserProfile);
-        if (!plansSnap.empty)    setPlan(plansSnap.docs[0].data() as TrainingPlan);
+        if (profileRes.data) setProfile(mapProfile(profileRes.data));
+        if (planRes.data)    setPlan(mapPlan(planRes.data));
 
-        const fetchedLogs = logsSnap.docs.map(d => d.data() as RunLog);
-        setLogs(fetchedLogs.reverse()); // chronological for charts
+        const fetchedLogs = (logsRes.data ?? []).map(mapRunLog);
+        setLogs(fetchedLogs.reverse());
       } catch (err) {
         console.error('Dashboard fetch failed:', err);
         setError('Failed to load your data. Please refresh.');
@@ -113,14 +167,14 @@ function DashboardContent() {
       }
     }
     fetchData();
-  }, [uid]);
+  }, [userId]);
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="flex flex-col items-center gap-4">
           <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-gray-400">Loading your dashboard…</p>
+          <p className="text-sm text-gray-400 dark:text-gray-500">Loading your dashboard…</p>
         </div>
       </div>
     );
@@ -128,10 +182,10 @@ function DashboardContent() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center">
           <p className="text-red-500 mb-4">{error}</p>
-          <button onClick={() => window.location.reload()} className="text-sm text-indigo-600 underline">
+          <button onClick={() => window.location.reload()} className="text-sm text-indigo-600 dark:text-indigo-400 underline">
             Try again
           </button>
         </div>
@@ -139,7 +193,6 @@ function DashboardContent() {
     );
   }
 
-  // Chart data derived from logs
   const hrData = logs
     .filter(l => l.averageHeartRate != null)
     .map(l => ({ date: shortDate(l.date), hr: l.averageHeartRate }));
@@ -173,29 +226,32 @@ function DashboardContent() {
   })();
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
-      <header className="bg-white border-b border-gray-100 px-6 py-4 sticky top-0 z-10">
+      <header className="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700 px-6 py-4 sticky top-0 z-10">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-bold text-gray-900 tracking-tight">PaceWise</h1>
+            <h1 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">PaceWise</h1>
             <div className="flex items-center gap-2">
               {profile?.name && (
-                <p className="text-xs text-gray-400">Hey, {profile.name}</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">Hey, {profile.name}</p>
               )}
               {profile?.fitnessLevel && (
-                <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-600 capitalize">
+                <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 capitalize">
                   {profile.fitnessLevel}
                 </span>
               )}
             </div>
           </div>
-          <Link
-            href="/log"
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
-          >
-            + Log run
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link
+              href="/log"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
+            >
+              + Log run
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -203,7 +259,7 @@ function DashboardContent() {
 
         {/* Onboarding nudge */}
         {!profile && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 flex items-center justify-between">
+          <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl px-4 py-3 text-sm text-amber-800 dark:text-amber-300 flex items-center justify-between">
             <span>Complete your profile to get a personalised plan.</span>
             <Link href="/onboarding" className="font-semibold underline ml-3 whitespace-nowrap">
               Set up →
@@ -246,9 +302,9 @@ function DashboardContent() {
               value: totalHours != null ? `${totalHours} hr` : '—',
             },
           ].map(stat => (
-            <div key={stat.label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 text-center">
-              <p className="text-lg sm:text-2xl font-bold text-gray-900 truncate">{stat.value}</p>
-              <p className="text-xs text-gray-400 mt-1 leading-tight">{stat.label}</p>
+            <div key={stat.label} className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-3 sm:p-4 text-center">
+              <p className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white truncate">{stat.value}</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 leading-tight">{stat.label}</p>
             </div>
           ))}
         </div>
@@ -328,7 +384,7 @@ function DashboardContent() {
         {plan ? (
           <SectionCard title="This week's plan">
             <div className="flex items-center justify-between -mt-1 mb-4">
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-gray-400 dark:text-gray-500">
                 Generated {new Date(plan.generatedAt).toLocaleDateString()}
               </span>
             </div>
@@ -337,31 +393,31 @@ function DashboardContent() {
               {plan.weeklyPlan.map((run) => (
                 <div
                   key={run.dayOfWeek}
-                  className="flex items-start gap-3 rounded-xl border border-gray-100 bg-gray-50 p-3"
+                  className="flex items-start gap-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 p-3"
                 >
                   <div className={`mt-1 w-2.5 h-2.5 rounded-full flex-shrink-0 ${TYPE_DOT[run.type] ?? 'bg-gray-300'}`} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <span className="text-sm font-medium text-gray-800">
+                      <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
                         {DAY_NAMES[run.dayOfWeek - 1]}
                       </span>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
                         {run.distanceMiles != null && (
-                          <span className="text-xs text-gray-400">{run.distanceMiles} mi</span>
+                          <span className="text-xs text-gray-400 dark:text-gray-500">{run.distanceMiles} mi</span>
                         )}
                         <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${TYPE_BADGE[run.type] ?? 'bg-gray-100 text-gray-600'}`}>
                           {run.type}
                         </span>
                       </div>
                     </div>
-                    <p className="text-xs text-gray-500 leading-snug">{run.description}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 leading-snug">{run.description}</p>
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="rounded-xl bg-white border border-gray-100 p-4">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+            <div className="rounded-xl bg-white dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 p-4">
+              <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
                 Why this plan?
               </p>
               {(() => {
@@ -371,12 +427,12 @@ function DashboardContent() {
                     {bullets.map((line, i) => (
                       <li key={i} className="flex items-start gap-2.5">
                         <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-indigo-400 flex-shrink-0" />
-                        <span className="text-sm text-gray-600 leading-snug">{line}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-300 leading-snug">{line}</span>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm text-gray-600 leading-relaxed">{plan.reasoning}</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{plan.reasoning}</p>
                 );
               })()}
             </div>
@@ -384,8 +440,8 @@ function DashboardContent() {
         ) : (
           <SectionCard title="Training plan">
             <div className="text-center py-10">
-              <p className="text-gray-500 mb-1">No plan generated yet.</p>
-              <p className="text-sm text-gray-400 mb-5">Log your first run and we'll build one for you.</p>
+              <p className="text-gray-500 dark:text-gray-400 mb-1">No plan generated yet.</p>
+              <p className="text-sm text-gray-400 dark:text-gray-500 mb-5">Log your first run and we'll build one for you.</p>
               <Link
                 href="/log"
                 className="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-xl transition-colors text-sm"

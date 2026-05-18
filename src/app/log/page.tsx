@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { auth } from '@/lib/firebase';
+import { createClient } from '@/lib/supabase/client';
 import { RunLogSchema } from '@/lib/schemas';
 import type { TrainingPlan } from '@/lib/schemas';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import ThemeToggle from '@/components/ThemeToggle';
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
 
@@ -13,7 +14,6 @@ function todayString(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-// Accepts "8:30" (mm:ss) or "8.5" (decimal). Returns decimal mins or undefined.
 function parsePace(value: string): number | undefined {
   if (!value.trim()) return undefined;
   const [minsStr, secsStr] = value.split(':');
@@ -27,9 +27,11 @@ function parsePace(value: string): number | undefined {
 }
 
 function inputClass(error?: string) {
-  return `w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all ${
-    error ? 'border-red-400 bg-red-50' : 'border-gray-300'
-  }`;
+  const base =
+    'w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500';
+  if (error)
+    return `${base} border-red-400 bg-red-50 dark:bg-red-900/20 dark:border-red-700`;
+  return `${base} border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700`;
 }
 
 // ─── Field wrapper ────────────────────────────────────────────────────────────
@@ -48,11 +50,11 @@ function Field({
   return (
     <div>
       <div className="flex items-baseline justify-between mb-1">
-        <label className="block text-sm font-medium text-gray-700">{label}</label>
-        {hint && <span className="text-xs text-gray-400">{hint}</span>}
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">{label}</label>
+        {hint && <span className="text-xs text-gray-400 dark:text-gray-500">{hint}</span>}
       </div>
       {children}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
 }
@@ -63,17 +65,14 @@ const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAY_NAMES_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 const TYPE_BADGE: Record<string, string> = {
-  easy:          'bg-emerald-100 text-emerald-700',
-  tempo:         'bg-orange-100 text-orange-700',
-  long:          'bg-blue-100 text-blue-700',
-  interval:      'bg-violet-100 text-violet-700',
-  rest:          'bg-gray-100 text-gray-400',
-  'cross-train': 'bg-teal-100 text-teal-700',
+  easy:          'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
+  tempo:         'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400',
+  long:          'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400',
+  interval:      'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400',
+  rest:          'bg-gray-100 text-gray-400 dark:bg-gray-700 dark:text-gray-500',
+  'cross-train': 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-400',
 };
 
-// Returns bullet lines if the text is already structured (new prompt format),
-// or null if it's a plain paragraph (old format) — so the caller can render
-// it as prose instead of forcing a broken bullet split.
 function parseReasoning(text: string): string[] | null {
   const lines = text.split('\n').map(l => l.replace(/^[•\-]\s*/, '').trim()).filter(Boolean);
   return lines.length > 1 ? lines : null;
@@ -84,7 +83,7 @@ const TYPE_BORDER: Record<string, string> = {
   tempo:         'border-l-orange-400',
   long:          'border-l-blue-400',
   interval:      'border-l-violet-400',
-  rest:          'border-l-gray-200',
+  rest:          'border-l-gray-200 dark:border-l-gray-600',
   'cross-train': 'border-l-teal-400',
 };
 
@@ -93,7 +92,7 @@ const TYPE_DOT: Record<string, string> = {
   tempo:         'bg-orange-400',
   long:          'bg-blue-400',
   interval:      'bg-violet-400',
-  rest:          'bg-gray-200',
+  rest:          'bg-gray-200 dark:bg-gray-600',
   'cross-train': 'bg-teal-400',
 };
 
@@ -112,53 +111,56 @@ function PlanView({
   const runDays = plan.weeklyPlan.filter(r => r.type !== 'rest').length;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
-      <header className="bg-white border-b border-gray-100 px-6 py-4 sticky top-0 z-10">
+      <header className="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700 px-6 py-4 sticky top-0 z-10">
         <div className="max-w-lg mx-auto flex items-center justify-between">
-          <Link href="/dashboard" className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors">
+          <Link href="/dashboard" className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
             <span>←</span>
             <span>Dashboard</span>
           </Link>
-          {remaining !== null && (
-            <span className="text-xs text-gray-400">
-              {remaining} generation{remaining !== 1 ? 's' : ''} left today
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            {remaining !== null && (
+              <span className="text-xs text-gray-400 dark:text-gray-500">
+                {remaining} generation{remaining !== 1 ? 's' : ''} left today
+              </span>
+            )}
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
       <main className="max-w-lg mx-auto px-6 py-8 space-y-6">
         {/* Success banner */}
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-5 py-4">
-          <p className="text-sm font-semibold text-emerald-700 mb-0.5">Plan generated!</p>
-          <p className="text-xs text-emerald-600">
+        <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-2xl px-5 py-4">
+          <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 mb-0.5">Plan generated!</p>
+          <p className="text-xs text-emerald-600 dark:text-emerald-500">
             {new Date(plan.generatedAt).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
         </div>
 
         {/* Week at a glance */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">Week at a glance</p>
+        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-5">
+          <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4">Week at a glance</p>
           <div className="flex justify-between mb-3">
             {Array.from({ length: 7 }, (_, i) => {
               const run = plan.weeklyPlan.find(r => r.dayOfWeek === i + 1);
               return (
                 <div key={i} className="flex flex-col items-center gap-1.5">
-                  <span className="text-xs text-gray-400">{DAY_NAMES[i]}</span>
-                  <div className={`w-3 h-3 rounded-full ${run ? (TYPE_DOT[run.type] ?? 'bg-gray-200') : 'bg-gray-100'}`} />
+                  <span className="text-xs text-gray-400 dark:text-gray-500">{DAY_NAMES[i]}</span>
+                  <div className={`w-3 h-3 rounded-full ${run ? (TYPE_DOT[run.type] ?? 'bg-gray-200') : 'bg-gray-100 dark:bg-gray-700'}`} />
                 </div>
               );
             })}
           </div>
-          <div className="flex gap-4 pt-3 border-t border-gray-50">
+          <div className="flex gap-4 pt-3 border-t border-gray-50 dark:border-gray-700">
             <div className="text-center">
-              <p className="text-lg font-bold text-gray-900">{totalMiles.toFixed(1)}</p>
-              <p className="text-xs text-gray-400">total miles</p>
+              <p className="text-lg font-bold text-gray-900 dark:text-white">{totalMiles.toFixed(1)}</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">total miles</p>
             </div>
             <div className="text-center">
-              <p className="text-lg font-bold text-gray-900">{runDays}</p>
-              <p className="text-xs text-gray-400">active days</p>
+              <p className="text-lg font-bold text-gray-900 dark:text-white">{runDays}</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500">active days</p>
             </div>
           </div>
         </div>
@@ -168,29 +170,29 @@ function PlanView({
           {plan.weeklyPlan.map((run) => (
             <div
               key={run.dayOfWeek}
-              className={`bg-white rounded-xl border border-gray-100 border-l-4 shadow-sm p-4 ${TYPE_BORDER[run.type] ?? 'border-l-gray-200'}`}
+              className={`bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 border-l-4 shadow-sm p-4 ${TYPE_BORDER[run.type] ?? 'border-l-gray-200'}`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="font-semibold text-sm text-gray-900">
+                <span className="font-semibold text-sm text-gray-900 dark:text-white">
                   {DAY_NAMES_FULL[run.dayOfWeek - 1]}
                 </span>
                 <div className="flex items-center gap-2">
                   {run.distanceMiles != null && (
-                    <span className="text-xs text-gray-400">{run.distanceMiles} mi</span>
+                    <span className="text-xs text-gray-400 dark:text-gray-500">{run.distanceMiles} mi</span>
                   )}
                   <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${TYPE_BADGE[run.type] ?? 'bg-gray-100 text-gray-600'}`}>
                     {run.type}
                   </span>
                 </div>
               </div>
-              <p className="text-sm text-gray-500 leading-snug">{run.description}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400 leading-snug">{run.description}</p>
             </div>
           ))}
         </div>
 
         {/* Reasoning */}
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">Why this plan?</p>
+        <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+          <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4">Why this plan?</p>
           {(() => {
             const bullets = parseReasoning(plan.reasoning);
             return bullets ? (
@@ -198,12 +200,12 @@ function PlanView({
                 {bullets.map((line, i) => (
                   <li key={i} className="flex items-start gap-3">
                     <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-indigo-400 flex-shrink-0" />
-                    <span className="text-sm text-gray-700 leading-relaxed">{line}</span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{line}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-gray-700 leading-relaxed">{plan.reasoning}</p>
+              <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{plan.reasoning}</p>
             );
           })()}
         </div>
@@ -218,7 +220,7 @@ function PlanView({
           </Link>
           <button
             onClick={onReset}
-            className="w-full border border-gray-200 text-gray-600 text-sm font-medium py-3 rounded-xl hover:bg-gray-50 transition-colors"
+            className="w-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-sm font-medium py-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
           >
             Log another run
           </button>
@@ -267,7 +269,6 @@ function LogForm() {
 
   function setField(field: keyof FormFields, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
-    // clear the error for this field as the user corrects it
     setFieldErrors((prev) => ({ ...prev, [field]: '' }));
   }
 
@@ -286,13 +287,6 @@ function LogForm() {
     setRateLimit(null);
     setFieldErrors({});
 
-    // ── Build numeric payload from string inputs ───────────────────────────────
-    //
-    // HTML inputs always give us strings. We convert to numbers here before
-    // handing off to Zod, which expects number types.
-    // Optional fields are omitted entirely when empty — spreading `undefined`
-    // into an object would produce a key with value undefined, which Zod
-    // treats differently from an absent key.
     const payload = {
       date: form.date,
       distanceMiles: parseFloat(form.distanceMiles),
@@ -312,12 +306,6 @@ function LogForm() {
       ...(form.notes && { notes: form.notes }),
     };
 
-    // ── Client-side Zod validation ────────────────────────────────────────────
-    //
-    // We run the same schema the server uses. This catches obvious mistakes
-    // instantly, without a network round-trip. The server still validates
-    // independently — client validation is a UX convenience, not a security
-    // boundary.
     const result = RunLogSchema.safeParse(payload);
     if (!result.success) {
       const errors: Record<string, string> = {};
@@ -329,26 +317,14 @@ function LogForm() {
       return;
     }
 
-    // ── Get Firebase ID token ─────────────────────────────────────────────────
-    //
-    // getIdToken() returns a short-lived JWT signed by Firebase.
-    // The server's adminAuth.verifyIdToken() checks this signature.
-    // We explain below (see comment in exports) why we use this instead of uid.
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
+    const supabase = createClient();
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
       setApiError('You must be signed in to log a run.');
       return;
     }
+    const token = session.access_token;
 
-    let token: string;
-    try {
-      token = await currentUser.getIdToken(true);
-    } catch {
-      setApiError('Could not refresh your session. Please sign in again.');
-      return;
-    }
-
-    // ── POST to /api/log ──────────────────────────────────────────────────────
     setSubmitting(true);
     try {
       const res = await fetch('/api/log', {
@@ -364,7 +340,6 @@ function LogForm() {
 
       if (!res.ok) {
         if (res.status === 422 && data.issues) {
-          // Server returned per-field Zod errors — surface them inline
           const errors: Record<string, string> = {};
           (data.issues as { path: string[]; message: string }[]).forEach((issue) => {
             errors[String(issue.path[0])] = issue.message;
@@ -372,7 +347,6 @@ function LogForm() {
           setFieldErrors(errors);
         } else if (res.status === 429) {
           const retryAfter = Number(res.headers.get('Retry-After') ?? 0);
-          // Burst limit has Retry-After: 60; daily limit has Retry-After up to ~86400
           setRateLimit(retryAfter <= 60 ? { kind: 'burst' } : { kind: 'daily', resetsIn: retryAfter });
         } else {
           setApiError(data.error ?? 'Something went wrong. Please try again.');
@@ -394,30 +368,38 @@ function LogForm() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4">
-      <div className="max-w-lg mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-1">Log a Run</h1>
-        <p className="text-gray-500 text-sm mb-8">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Nav */}
+      <nav className="flex items-center justify-between px-6 md:px-10 py-5">
+        <Link href="/dashboard" className="text-xl font-bold text-black dark:text-white tracking-tight">
+          PaceWise
+        </Link>
+        <ThemeToggle />
+      </nav>
+
+      <div className="max-w-lg mx-auto px-4 pb-12">
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-1">Log a Run</h1>
+        <p className="text-gray-500 dark:text-gray-400 text-sm mb-8">
           We'll generate a fresh training plan after saving.
         </p>
 
         {apiError && (
-          <div className="mb-6 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
+          <div className="mb-6 px-4 py-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm rounded-lg">
             {apiError}
           </div>
         )}
 
         {rateLimit?.kind === 'burst' && (
-          <div className="mb-6 px-4 py-3 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg flex items-start gap-2">
+          <div className="mb-6 px-4 py-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-sm rounded-lg flex items-start gap-2">
             <span className="mt-0.5">⏳</span>
             <span>Too many requests — wait a moment and try again.</span>
           </div>
         )}
 
         {rateLimit?.kind === 'daily' && (
-          <div className="mb-6 px-4 py-3 bg-orange-50 border border-orange-200 text-orange-800 text-sm rounded-lg">
+          <div className="mb-6 px-4 py-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 text-orange-800 dark:text-orange-300 text-sm rounded-lg">
             <p className="font-medium mb-0.5">Daily plan limit reached</p>
-            <p className="text-orange-700">
+            <p className="text-orange-700 dark:text-orange-400">
               You&apos;ve used all 5 plan generations today. Resets at midnight UTC
               {rateLimit.resetsIn > 0 && ` (in ~${Math.ceil(rateLimit.resetsIn / 3600)}h)`}.
             </p>
@@ -426,7 +408,7 @@ function LogForm() {
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 bg-white rounded-xl shadow-sm p-6 border border-gray-200"
+          className="space-y-5 bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700"
         >
           <Field label="Date" error={fieldErrors.date}>
             <input
@@ -484,7 +466,7 @@ function LogForm() {
               const m = Math.floor(parsed);
               const s = Math.round((parsed - m) * 60).toString().padStart(2, '0');
               return (
-                <p className="mt-1 text-xs text-gray-400">= {m}:{s} min/mile</p>
+                <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">= {m}:{s} min/mile</p>
               );
             })()}
           </Field>
@@ -543,7 +525,7 @@ function LogForm() {
           </button>
 
           {remaining !== null && (
-            <p className="text-center text-xs text-gray-400">
+            <p className="text-center text-xs text-gray-400 dark:text-gray-500">
               {remaining} plan generation{remaining !== 1 ? 's' : ''} remaining today
             </p>
           )}

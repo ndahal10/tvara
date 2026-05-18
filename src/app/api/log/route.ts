@@ -2,24 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { getAdminAuth, getAdminDb } from "@/lib/firebase-admin";
+import { adminClient } from "@/lib/supabase/admin";
 import { RunLogSchema, PlannedRunSchema, TrainingPlanSchema } from "@/lib/schemas";
 import type { UserProfile, RunLog } from "@/lib/schemas";
 import { buildPrompt, PROMPT_VERSION } from "@/lib/prompts";
+import { withMetrics } from "@/lib/withMetrics";
 
 // ─── Anthropic client ─────────────────────────────────────────────────────────
-//
-// Instantiated once at module level (not per-request) so the SDK can reuse its
-// internal HTTP connection pool across requests.
 
 const anthropic = new Anthropic();
 
 // ─── Claude output schema ─────────────────────────────────────────────────────
-//
-// Claude returns only weeklyPlan and reasoning. generatedAt and promptVersion
-// are metadata we add server-side — Claude has no business knowing or setting
-// those values. Separating the output schema from TrainingPlanSchema also means
-// we can change the stored shape without touching the prompt.
 
 const ClaudeOutputSchema = z.object({
   weeklyPlan: z.array(PlannedRunSchema),
@@ -28,165 +21,94 @@ const ClaudeOutputSchema = z.object({
 
 // ─── Rate limiter ─────────────────────────────────────────────────────────────
 //
-// Stored at: users/{uid}/usage/{YYYY-MM-DD}  →  { planGenerations: number }
-//
-// A Firestore transaction is used to atomically read the current count and
-// increment it in a single operation. Without a transaction, two simultaneous
-// requests could both read count=2, both decide they're under the limit, and
-// both increment to 3 — letting a user sneak past the cap.
-//
-// The document is created on first use (count starts at 0). It's naturally
-// scoped to one calendar day because the date is part of the document path —
-// no cron job needed to reset it.
+// Daily limit is derived by counting training_plans rows created today for the
+// user — no separate counter table needed.
 
 const DAILY_PLAN_LIMIT = 5;
-const BURST_LIMIT = 3;        // requests per user per minute
-const BURST_WINDOW_MS = 60_000;
-
-// ─── Burst rate limiter ───────────────────────────────────────────────────────
-//
-// Stored at: users/{uid}/usage/burst  →  { windowStart: number, count: number }
-//
-// A single doc per user tracks a 1-minute sliding window. On each request we
-// read the doc inside a transaction and either:
-//   a) reset the window (if more than 60 s have passed since windowStart), or
-//   b) increment the counter.
-// If the counter is already at the limit we return { allowed: false } without
-// incrementing — the window keeps ticking so the user gets access again as
-// soon as the 60 s elapses.
-//
-// Using a single doc (rather than per-minute document keys) avoids unbounded
-// doc accumulation while still being atomically safe.
-
-async function checkBurstLimit(uid: string): Promise<{ allowed: boolean }> {
-  const burstRef = getAdminDb().doc(`users/${uid}/usage/burst`);
-  const now = Date.now();
-
-  return getAdminDb().runTransaction(async (tx) => {
-    const snap = await tx.get(burstRef);
-
-    let windowStart: number;
-    let count: number;
-
-    if (!snap.exists) {
-      windowStart = now;
-      count = 0;
-    } else {
-      const data = snap.data()!;
-      windowStart = data.windowStart as number;
-      count = data.count as number;
-
-      if (now - windowStart >= BURST_WINDOW_MS) {
-        windowStart = now;
-        count = 0;
-      }
-    }
-
-    if (count >= BURST_LIMIT) {
-      return { allowed: false };
-    }
-
-    tx.set(burstRef, { windowStart, count: count + 1 });
-    return { allowed: true };
-  });
-}
 
 async function checkDailyPlanLimit(
-  uid: string,
+  userId: string,
   today: string
 ): Promise<{ allowed: boolean; remaining: number }> {
-  const usageRef = getAdminDb().doc(`users/${uid}/usage/${today}`);
+  const { count, error } = await adminClient
+    .from("training_plans")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .gte("created_at", `${today}T00:00:00Z`)
+    .lt("created_at", `${today}T24:00:00Z`);
 
-  return getAdminDb().runTransaction(async (tx) => {
-    const snap = await tx.get(usageRef);
-    const current = snap.exists ? (snap.data()!.planGenerations as number) : 0;
+  if (error) throw error;
 
-    if (current >= DAILY_PLAN_LIMIT) {
-      return { allowed: false, remaining: 0 };
-    }
-
-    tx.set(usageRef, { planGenerations: current + 1 }, { merge: true });
-    return { allowed: true, remaining: DAILY_PLAN_LIMIT - (current + 1) };
-  });
+  const current = count ?? 0;
+  if (current >= DAILY_PLAN_LIMIT) {
+    return { allowed: false, remaining: 0 };
+  }
+  return { allowed: true, remaining: DAILY_PLAN_LIMIT - current };
 }
 
 // ─── Auth helper ──────────────────────────────────────────────────────────────
 //
-// Extracts and verifies the Firebase ID token from the Authorization header.
-// Returns the uid on success, or null if the token is missing or invalid.
-//
-// Why uid from the token — not the request body?
-//   If the client sent { uid: "abc123", ...logData }, any user could claim to
-//   be any other user just by changing that field. The server would have no way
-//   to verify it. The verified token is cryptographically signed by Firebase
-//   using the Admin SDK private key — it cannot be forged. Only Firebase Auth
-//   can produce a valid token for a given uid.
+// Verifies the Supabase JWT from the Authorization header.
+// Uses the admin client so no cookies are required in API routes.
 
-async function getVerifiedUid(req: NextRequest): Promise<string | null> {
+async function getVerifiedUserId(req: NextRequest): Promise<string | null> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return null;
 
-  const token = authHeader.slice(7); // strip "Bearer "
+  const token = authHeader.slice(7);
   try {
-    const decoded = await getAdminAuth().verifyIdToken(token);
-    return decoded.uid;
+    const { data: { user }, error } = await adminClient.auth.getUser(token);
+    if (error || !user) return null;
+    return user.id;
   } catch (err) {
-    console.error('verifyIdToken failed:', err instanceof Error ? err.message : String(err));
+    console.error("getUser failed:", err instanceof Error ? err.message : String(err));
     return null;
   }
 }
 
-// ─── Timestamp stripper ───────────────────────────────────────────────────────
-//
-// Firestore Admin SDK returns Timestamp objects for fields set with
-// serverTimestamp(). These don't serialize to JSON — they come out as {}.
-// This strips any field whose value is a Firestore Timestamp (identified by
-// the presence of a .toDate() method) so the response is always clean JSON.
+// ─── Row → domain type mappers ────────────────────────────────────────────────
 
-function stripTimestamps(
-  data: Record<string, unknown>
-): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(data).filter(
-      ([, v]) => !(v !== null && typeof v === "object" && "toDate" in v)
-    )
-  );
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapProfile(row: any): UserProfile {
+  return {
+    name: row.name,
+    age: row.age,
+    gender: row.gender,
+    weightLbs: row.weight_lbs,
+    fitnessLevel: row.fitness_level,
+    weeklyMileageMiles: row.weekly_mileage_miles,
+    injuryHistory: row.injury_history ?? undefined,
+    availabilityDays: row.availability_days,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapRunLog(row: any): RunLog {
+  return {
+    date: row.date,
+    distanceMiles: row.distance_miles,
+    durationMinutes: row.duration_minutes,
+    averagePaceMinsPerMile: row.average_pace_mins_per_mile ?? undefined,
+    averageHeartRate: row.average_heart_rate ?? undefined,
+    maxHeartRate: row.max_heart_rate ?? undefined,
+    cadence: row.cadence ?? undefined,
+    notes: row.notes ?? undefined,
+  };
 }
 
 // ─── POST /api/log ────────────────────────────────────────────────────────────
 
-export async function POST(req: NextRequest) {
-  // ── Step 1: Verify Firebase Auth token ──────────────────────────────────────
-  const uid = await getVerifiedUid(req);
-  if (!uid) {
+async function handler(req: NextRequest) {
+  // ── Step 1: Verify Supabase JWT ──────────────────────────────────────────────
+  const userId = await getVerifiedUserId(req);
+  if (!userId) {
     return NextResponse.json(
-      { error: "Unauthorized — valid Firebase ID token required" },
+      { error: "Unauthorized — valid session token required" },
       { status: 401 }
     );
   }
 
-  // ── Step 2: Burst rate limit ─────────────────────────────────────────────────
-  //
-  // Checked before any reads or writes so a burst attacker never touches
-  // Firestore data or the Claude API. Retry-After: 60 tells well-behaved
-  // clients exactly when to try again.
-  const burst = await checkBurstLimit(uid);
-  if (!burst.allowed) {
-    return NextResponse.json(
-      { error: `Too many requests — max ${BURST_LIMIT} per minute.` },
-      { status: 429, headers: { "Retry-After": "60" } }
-    );
-  }
-
-  // ── Step 3: Validate request body against RunLog schema ─────────────────────
-  //
-  // safeParse never throws — it returns { success, data } or { success, error }.
-  // We use it here so we can return a structured 422 with the exact validation
-  // failures rather than a generic 500.
-  // Reject oversized payloads before buffering them. The RunLog schema allows at
-  // most ~500-char notes plus a handful of numbers — 10 KB is generous headroom.
-  // We check Content-Length first (fast path for well-behaved clients); the
-  // underlying HTTP server's 4 MB default catches clients that omit the header.
+  // ── Step 2: Validate request body ───────────────────────────────────────────
   const contentLength = req.headers.get("content-length");
   if (contentLength && parseInt(contentLength, 10) > 10_000) {
     return NextResponse.json({ error: "Request body too large" }, { status: 413 });
@@ -209,86 +131,72 @@ export async function POST(req: NextRequest) {
 
   const log = parsed.data;
 
-  // ── Step 4: Fetch profile ────────────────────────────────────────────────────
-  //
-  // Fetched before saving the log so we can gate on profile existence without
-  // having already written to Firestore. A profileless request is rejected here
-  // without consuming a rate-limit slot or touching the logs subcollection.
-  const profileSnap = await getAdminDb().doc(`users/${uid}`).get();
-  const profile = profileSnap.exists
-    ? (stripTimestamps(profileSnap.data() as Record<string, unknown>) as UserProfile)
-    : null;
+  // ── Step 3: Fetch profile ────────────────────────────────────────────────────
+  const { data: profileRow, error: profileError } = await adminClient
+    .from("profiles")
+    .select("*")
+    .eq("id", userId)
+    .single();
 
-  if (!profile) {
+  if (profileError || !profileRow) {
     return NextResponse.json(
       { error: "Complete your profile before generating a plan" },
       { status: 422 }
     );
   }
 
-  // ── Step 5: Daily plan limit check ───────────────────────────────────────────
-  //
-  // Checked before saving the log so a user who has hit the daily cap does not
-  // get their log overwritten by a request that will ultimately fail. The
-  // transaction increments the counter optimistically — if the Claude call
-  // later fails, the count is still incremented. This is intentional: it
-  // prevents retrying past the limit by hammering the endpoint on errors.
+  const profile = mapProfile(profileRow);
+
+  // ── Step 4: Daily plan limit check ──────────────────────────────────────────
   const today = new Date().toISOString().slice(0, 10);
-  const { allowed, remaining } = await checkDailyPlanLimit(uid, today);
+  const { allowed, remaining } = await checkDailyPlanLimit(userId, today);
 
   if (!allowed) {
-    // Retry-After: seconds until midnight UTC so clients know when to try again
     const now = new Date();
     const midnight = new Date(`${today}T24:00:00Z`);
     const secondsUntilReset = Math.ceil((midnight.getTime() - now.getTime()) / 1000);
 
     return NextResponse.json(
-      {
-        error: `Daily plan limit reached (${DAILY_PLAN_LIMIT}/day). Resets at midnight UTC.`,
-      },
-      {
-        status: 429,
-        headers: { "Retry-After": String(secondsUntilReset) },
-      }
+      { error: `Daily plan limit reached (${DAILY_PLAN_LIMIT}/day). Resets at midnight UTC.` },
+      { status: 429, headers: { "Retry-After": String(secondsUntilReset) } }
     );
   }
 
-  // ── Step 6: Save log to users/{uid}/logs/{YYYY-MM-DD} ───────────────────────
-  //
-  // All checks have passed — now it is safe to write. Using the date as the
-  // document ID means one document per calendar day. A second log on the same
-  // day overwrites the first — a deliberate simplicity choice.
-  //
-  // savedAt is stored as an ISO string (not serverTimestamp) so it survives
-  // JSON serialization without the stripTimestamps treatment.
-  await getAdminDb().doc(`users/${uid}/logs/${log.date}`).set({
-    ...log,
-    savedAt: new Date().toISOString(),
+  // ── Step 5: Save run log ─────────────────────────────────────────────────────
+  const { error: logError } = await adminClient.from("run_logs").insert({
+    user_id: userId,
+    date: log.date,
+    distance_miles: log.distanceMiles,
+    duration_minutes: log.durationMinutes,
+    average_pace_mins_per_mile: log.averagePaceMinsPerMile ?? null,
+    average_heart_rate: log.averageHeartRate ?? null,
+    max_heart_rate: log.maxHeartRate ?? null,
+    cadence: log.cadence ?? null,
+    notes: log.notes ?? null,
   });
 
-  // ── Step 7: Fetch last 14 logs ───────────────────────────────────────────────
-  //
-  // Ordered by date descending so index 0 is always the most recent.
-  const logsSnap = await getAdminDb()
-    .collection(`users/${uid}/logs`)
-    .orderBy("date", "desc")
-    .limit(14)
-    .get();
+  if (logError) {
+    console.error("run_logs insert failed:", logError.message);
+    return NextResponse.json({ error: "Failed to save run log" }, { status: 500 });
+  }
 
-  const recentLogs = logsSnap.docs.map(
-    (d) => stripTimestamps(d.data() as Record<string, unknown>) as RunLog
-  );
+  // ── Step 6: Fetch last 14 logs for the prompt ────────────────────────────────
+  const { data: logRows } = await adminClient
+    .from("run_logs")
+    .select("*")
+    .eq("user_id", userId)
+    .order("date", { ascending: false })
+    .limit(14);
 
+  const recentLogs = (logRows ?? []).map(mapRunLog);
   const logsForPrompt = recentLogs.length > 0 ? recentLogs : [log];
+
   const { system, user } = buildPrompt(profile, logsForPrompt);
 
+  // ── Step 7: Call Claude ──────────────────────────────────────────────────────
   let claudeOutput: z.infer<typeof ClaudeOutputSchema>;
 
   try {
-    // Note: thinking and output_config.format (structured outputs) cannot be
-    // used together — structured outputs constrain the token stream in a way
-    // that is incompatible with thinking blocks. We rely on the system prompt's
-    // explicit JSON instruction and zodOutputFormat for reliable output.
     const response = await anthropic.messages.parse({
       model: "claude-opus-4-6",
       max_tokens: 4096,
@@ -299,13 +207,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // stop_reason "refusal" means Claude declined to respond — the parsed
-    // output won't match the schema, so we treat it as an error.
     if (response.stop_reason === "refusal") {
-      return NextResponse.json(
-        { error: "Plan generation was refused" },
-        { status: 422 }
-      );
+      return NextResponse.json({ error: "Plan generation was refused" }, { status: 422 });
     }
 
     if (!response.parsed_output) {
@@ -317,26 +220,6 @@ export async function POST(req: NextRequest) {
 
     claudeOutput = response.parsed_output;
   } catch (err) {
-    // What can go wrong here and how we handle each case:
-    //
-    // 1. Network / API errors (Anthropic.APIError subclasses):
-    //    Rate limits (429), server errors (500/529) — these are transient.
-    //    The SDK retries 429 and 5xx automatically (default: 2 retries).
-    //    If retries are exhausted we return 502 so the client can retry later.
-    //
-    // 2. Schema validation failure (Zod throws after parsing):
-    //    Structured outputs constrain Claude's JSON, but Zod also validates
-    //    client-side constraints (e.g. string lengths, enum values). If Claude
-    //    returns a value that passes JSON Schema but fails a Zod refinement,
-    //    .parse() throws a ZodError. This is rare but possible — we return 502
-    //    and log the raw response to help debug the prompt.
-    //
-    // 3. max_tokens exceeded (stop_reason "max_tokens"):
-    //    The response is truncated — JSON will be malformed and parsing will
-    //    throw. Solution: raise max_tokens or tighten the prompt constraints.
-    // Log the full error server-side but return a generic message to the client.
-    // SDK error messages can contain internal details (request IDs, API keys in
-    // headers, service internals) that should never reach the browser.
     console.error("Claude call failed:", err instanceof Error ? err.message : String(err));
     return NextResponse.json(
       { error: "Plan generation failed — please try again" },
@@ -344,11 +227,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // ── Step 7: Compose and validate the full TrainingPlan ────────────────────────
-  //
-  // Add the server-controlled fields before validating against the full schema.
-  // This is the single place generatedAt and promptVersion are set — Claude
-  // never touches them.
+  // ── Step 8: Validate the full plan ──────────────────────────────────────────
   const planResult = TrainingPlanSchema.safeParse({
     ...claudeOutput,
     generatedAt: new Date().toISOString(),
@@ -356,7 +235,7 @@ export async function POST(req: NextRequest) {
   });
 
   if (!planResult.success) {
-    console.error("Plan failed TrainingPlanSchema validation:", planResult.error.issues);
+    console.error("Plan failed validation:", planResult.error.issues);
     return NextResponse.json(
       { error: "Generated plan failed validation — please try again" },
       { status: 502 }
@@ -365,16 +244,30 @@ export async function POST(req: NextRequest) {
 
   const plan = planResult.data;
 
-  // ── Step 8: Save plan to users/{uid}/plans/{YYYY-MM-DD} ───────────────────────
-  //
-  // Using today's date as the document ID means one plan per day per user.
-  // Regenerating on the same day overwrites the previous plan — consistent
-  // with the one-log-per-day approach used for run logs.
-  await getAdminDb().doc(`users/${uid}/plans/${today}`).set(plan);
+  // ── Step 9: Deactivate old plans and save new one ───────────────────────────
+  await adminClient
+    .from("training_plans")
+    .update({ is_active: false })
+    .eq("user_id", userId);
 
-  // ── Step 9: Return the plan ───────────────────────────────────────────────────
+  const { error: planError } = await adminClient.from("training_plans").insert({
+    user_id: userId,
+    generated_at: plan.generatedAt,
+    prompt_version: plan.promptVersion,
+    weekly_plan: plan.weeklyPlan,
+    reasoning: plan.reasoning,
+    is_active: true,
+  });
+
+  if (planError) {
+    console.error("training_plans insert failed:", planError.message);
+    return NextResponse.json({ error: "Failed to save training plan" }, { status: 500 });
+  }
+
   return NextResponse.json(
     { savedLog: log, plan, remainingGenerationsToday: remaining },
     { status: 201 }
   );
 }
+
+export const POST = withMetrics('/api/log', handler);

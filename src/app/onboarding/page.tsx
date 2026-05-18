@@ -2,18 +2,20 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { doc, setDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { UserProfileSchema } from '@/lib/schemas';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import ThemeToggle from '@/components/ThemeToggle';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function inputClass(error?: string) {
-  return `w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all ${
-    error ? 'border-red-400 bg-red-50' : 'border-gray-300'
-  }`;
+  const base =
+    'w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500';
+  if (error)
+    return `${base} border-red-400 bg-red-50 dark:bg-red-900/20 dark:border-red-700`;
+  return `${base} border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700`;
 }
 
 function Field({
@@ -30,11 +32,11 @@ function Field({
   return (
     <div>
       <div className="flex items-baseline justify-between mb-1">
-        <label className="block text-sm font-medium text-gray-700">{label}</label>
-        {hint && <span className="text-xs text-gray-400">{hint}</span>}
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">{label}</label>
+        {hint && <span className="text-xs text-gray-400 dark:text-gray-500">{hint}</span>}
       </div>
       {children}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
 }
@@ -84,7 +86,6 @@ function OnboardingForm() {
     setError('');
     setFieldErrors({});
 
-    // Build numeric payload from string inputs
     const payload = {
       name: form.name,
       age: parseInt(form.age, 10),
@@ -109,13 +110,22 @@ function OnboardingForm() {
 
     setSubmitting(true);
     try {
-      // Profile is saved directly on the user document at users/{uid}.
-      // setDoc with merge:true means re-visiting onboarding to update your
-      // profile won't wipe any other fields that may have been added later.
-      await setDoc(doc(db, 'users', user!.uid), result.data, { merge: true });
+      const supabase = createClient();
+      const { error: dbError } = await supabase.from('profiles').upsert({
+        id: user!.id,
+        name: result.data.name,
+        age: result.data.age,
+        gender: result.data.gender,
+        weight_lbs: result.data.weightLbs,
+        fitness_level: result.data.fitnessLevel,
+        weekly_mileage_miles: result.data.weeklyMileageMiles,
+        injury_history: result.data.injuryHistory ?? null,
+        availability_days: result.data.availabilityDays,
+      });
+      if (dbError) throw dbError;
       router.push('/dashboard');
     } catch (err) {
-      console.error('Firestore write failed:', err);
+      console.error('Profile save failed:', err);
       setError('Failed to save your profile. Please try again.');
     } finally {
       setSubmitting(false);
@@ -123,27 +133,33 @@ function OnboardingForm() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-4">
-      <div className="max-w-lg mx-auto">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Nav */}
+      <nav className="flex items-center justify-between px-6 md:px-10 py-5">
+        <span className="text-xl font-bold text-black dark:text-white tracking-tight">PaceWise</span>
+        <ThemeToggle />
+      </nav>
+
+      <div className="max-w-lg mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-1">Set up your profile</h1>
-          <p className="text-gray-500 text-sm">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-1">Set up your profile</h1>
+          <p className="text-gray-500 dark:text-gray-400 text-sm">
             This helps Claude personalise your training plan.
           </p>
         </div>
 
         {error && (
-          <div className="mb-6 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
+          <div className="mb-6 px-4 py-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm rounded-lg">
             {error}
           </div>
         )}
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 bg-white rounded-xl shadow-sm p-6 border border-gray-200"
+          className="space-y-5 bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700"
         >
           {/* ── Personal ──────────────────────────────────────────────────── */}
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+          <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide">
             About you
           </p>
 
@@ -202,7 +218,7 @@ function OnboardingForm() {
           </Field>
 
           {/* ── Running ───────────────────────────────────────────────────── */}
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide pt-2">
+          <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide pt-2">
             Your running
           </p>
 
