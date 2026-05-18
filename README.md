@@ -8,12 +8,12 @@
 
 ## What it does
 
-Most running plans are static — they don't know you missed a workout, had a rough week, or just ran a PR. PaceWise is different. After every run you log, it analyzes your full training history and uses Claude (Anthropic's AI) to regenerate a personalized weekly plan that adapts to where you actually are.
+Most running plans are static — they don't know you missed a workout, had a rough week, or just ran a PR. PaceWise is different. After every run you log, it analyzes your full training history and uses the Anthropic API to regenerate a personalized weekly plan that adapts to where you actually are.
 
 **Core loop:**
 1. User logs a run (distance, pace, heart rate, notes)
-2. Server fetches their profile + last N runs from Firestore
-3. Claude generates a structured, adaptive training plan
+2. Server verifies the session and fetches their profile + recent runs from Supabase
+3. Anthropic API generates a structured, adaptive training plan
 4. Plan is validated with Zod and stored — dashboard updates instantly
 
 ---
@@ -22,10 +22,10 @@ Most running plans are static — they don't know you missed a workout, had a ro
 
 | Layer | Technology |
 |---|---|
-| Frontend | Next.js 15, TypeScript, Tailwind CSS |
-| Auth | Firebase Authentication |
-| Database | Firestore (subcollection schema) |
-| AI | Anthropic Claude API |
+| Frontend | Next.js 16, TypeScript, Tailwind CSS v4 |
+| Auth | Supabase Auth (email/password + Google OAuth) |
+| Database | Supabase Postgres (row-level security) |
+| AI | Anthropic API (claude-opus-4-6) |
 | Validation | Zod (structured LLM output validation) |
 | Visualization | Recharts |
 | Hosting | Vercel |
@@ -34,63 +34,83 @@ Most running plans are static — they don't know you missed a workout, had a ro
 
 ## Architecture
 
-### Firestore Schema
-
-Data is modeled around a per-user subcollection structure, keeping reads efficient and scoped:
+### Database Schema
 
 ```
-users/
-  {uid}/
-    profile          # onboarding data: goals, fitness level, weekly mileage target
-    logs/
-      {YYYY-MM-DD}   # individual run: distance, pace, HR, cadence, notes
-    plans/
-      {YYYY-MM-DD}   # AI-generated weekly training plan, versioned by date
+profiles        — one row per user; fitness level, weekly mileage, injury history
+run_logs        — individual runs: distance, pace, HR, cadence, notes
+training_plans  — AI-generated weekly plans (jsonb), versioned by prompt_version
+race_events     — target races with goal times
+request_metrics — API observability: route, status, response time, errors
 ```
+
+All tables use row-level security policies — users can only read and write their own rows.
 
 ### Plan Generation Pipeline
 
 ```
 POST /api/log
   │
-  ├─ Verify Firebase ID token (Admin SDK)
-  ├─ Write run log → Firestore
+  ├─ Verify Supabase JWT (service-role admin client)
+  ├─ Write run log → Postgres
   ├─ Fetch user profile + last N run logs
-  ├─ Build versioned prompt with user context
-  ├─ Call Anthropic Claude API
+  ├─ Build versioned prompt with full training context
+  ├─ Call Anthropic API (claude-opus-4-6)
   ├─ Validate response with Zod schema
-  └─ Write plan → Firestore, return to client
+  └─ Write plan → Postgres, return to client
 ```
+
+### Admin Dashboard
+
+A protected `/admin` section provides real-time API observability:
+
+- **Request metrics table** — every API call is recorded with route, method, status code, response time, and error message
+- **Response time chart** — hourly average latency over the last 24h
+- **Error rate chart** — percentage of failed requests per hour
+- Instrumented via a `withMetrics` higher-order function that wraps API route handlers
 
 ### LLM Output Validation
 
-Claude's response is parsed against a strict Zod schema before being stored. This ensures the plan always has the expected structure — named workout days, descriptions, intensity levels — and fails loudly if the model drifts from the expected format. Prompt versioning is tracked so plan quality can be compared across prompt iterations.
+The Anthropic API response is parsed against a strict Zod schema before being stored. This ensures the plan always has the expected structure — named workout days, descriptions, intensity types, distances — and fails loudly if the model drifts from the expected format. Prompt versioning is tracked so plan quality can be compared across iterations.
 
 ### Authentication & Routing
 
-- Firebase `onAuthStateChanged` drives an `AuthContext` that wraps the app
+- Supabase `onAuthStateChange` drives an `AuthContext` that wraps the app
 - `ProtectedRoute` component redirects unauthenticated users to login
-- New users flow through an onboarding screen that writes their profile to Firestore before reaching the dashboard
+- Google OAuth uses the redirect flow via `/auth/callback` (no popup)
+- API routes verify sessions server-side with the service-role admin client
+- New users flow through onboarding before reaching the dashboard
+
+### Theme System
+
+Custom light/dark mode — no third-party library:
+- Theme state initializes from `localStorage`, falls back to OS preference via `window.matchMedia`
+- A `useEffect` writes `data-theme` onto `<html>` whenever the theme changes
+- CSS variables on `:root` define the dark palette; `[data-theme="light"]` overrides with light
+- Smooth `transition: background 0.3s ease, color 0.3s ease` on `body`
 
 ---
 
 ## Engineering Decisions
 
-**Why Firestore subcollections over a flat collection?**
-Subcollections let us query `users/{uid}/logs` directly without filtering a global logs collection by UID. This keeps reads cheap, scoped to the user, and naturally aligns with Firestore's pricing model (per document read).
+**Why Supabase over Firestore?**
+Postgres gives proper relational queries, row-level security at the database layer, and a migration-based schema — all without managing a separate backend. Supabase's server-side client integrates cleanly with Next.js SSR and API routes.
 
 **Why validate LLM output with Zod?**
 LLMs are non-deterministic. Without validation, a slightly different response shape would silently break the dashboard. Zod gives a clear contract between the AI layer and the data layer, and makes debugging prompt regressions straightforward.
 
-**Why regenerate the full plan on every log, not just update it?**
-Training context accumulates. A single hard run might not change much, but three consecutive hard runs should. By regenerating from the full history window each time, the plan stays genuinely adaptive rather than just patching the prior week.
+**Why regenerate the full plan on every log?**
+Training context accumulates. A single hard run might not change much, but three consecutive hard runs should. Regenerating from the full history window each time keeps the plan genuinely adaptive rather than just patching the prior week.
+
+**Why a custom theme system instead of next-themes?**
+Fewer dependencies, full control over the initialization logic (localStorage → OS preference), and direct `data-theme` attribute manipulation that works cleanly with both CSS variables and Tailwind's dark variant.
 
 ---
 
 ## Running Locally
 
 ```bash
-git clone https://github.com/your-username/pace-wise
+git clone https://github.com/ndahal10/pace-wise
 cd pace-wise
 npm install
 ```
@@ -98,11 +118,9 @@ npm install
 Create a `.env.local` file:
 
 ```env
-NEXT_PUBLIC_FIREBASE_API_KEY=
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=
-FIREBASE_ADMIN_PRIVATE_KEY=
-FIREBASE_ADMIN_CLIENT_EMAIL=
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
 ANTHROPIC_API_KEY=
 ```
 
