@@ -1,4 +1,4 @@
-import type { UserProfile, RunLog } from "@/lib/schemas";
+import type { UserProfile, RunLog, CalibrationPrescription } from "@/lib/schemas";
 
 // ─── Versioning ───────────────────────────────────────────────────────────────
 //
@@ -156,9 +156,67 @@ function formatLog(log: RunLog): string {
 
 // ─── buildPrompt ──────────────────────────────────────────────────────────────
 
+// ─── buildCalibrationPrompt ───────────────────────────────────────────────────
+//
+// Generates a single-run prescription for a brand-new user. The run is always
+// easy-effort and sized to the runner's current fitness — 0.5–1 mile for
+// beginners/low-mileage runners, scaling up for more experienced runners.
+// The goal is baseline data collection, not a workout.
+
+export function buildCalibrationPrompt(profile: UserProfile): PromptPayload {
+  const system = `You are an expert running coach designing a calibration run for a \
+new user. Your goal is to prescribe a single, easy-effort run that establishes a \
+reliable performance baseline — not to challenge or fatigue the runner.
+
+Respond with a single valid JSON object — no markdown fences, no prose outside the JSON:
+
+{
+  "distanceMiles": <number — see distance guidance below>,
+  "description": <string, max 600 chars — what to do, how to pace it, what easy effort feels like for them>,
+  "whatToTrack": <string, max 300 chars — what data to pay attention to: pace, breathing, HR, how legs felt>
+}
+
+Distance guidance (adapt based on BOTH fitness level and current weekly mileage):
+- True beginner or ≤ 3 miles/week: 0.5 miles
+- Beginner with some base (3–8 miles/week): 0.75 miles
+- Low-intermediate (8–15 miles/week): 1.0–1.5 miles
+- Intermediate (15–25 miles/week): 2.0 miles
+- Advanced (25–40 miles/week): 3.0 miles
+- Elite (40+ miles/week): 4.0–5.0 miles
+
+The run must always be at an easy, conversational pace. Never prescribe intervals, \
+tempo effort, or race pace for a calibration run.`;
+
+  const goal =
+    profile.raceGoalDistance && profile.raceGoalDistance !== "none"
+      ? profile.raceGoalDistance.replace("_", " ")
+      : "general fitness";
+
+  const injuryNote = profile.injuryHistory?.trim()
+    ? `Injury history: ${profile.injuryHistory}`
+    : "No reported injuries.";
+
+  const user = `Prescribe a calibration run for this new runner.
+
+## Athlete Profile
+- Age: ${profile.age}
+- Gender: ${profile.gender === "prefer_not_to_say" ? "not specified" : profile.gender.replace("_", " ")}
+- Fitness level: ${profile.fitnessLevel}
+- Current weekly mileage: ${profile.weeklyMileageMiles} miles/week
+- Race goal: ${goal}
+- ${injuryNote}
+
+Respond with the JSON calibration prescription only.`;
+
+  return { system, user };
+}
+
+// ─── buildPrompt ──────────────────────────────────────────────────────────────
+
 export function buildPrompt(
   profile: UserProfile,
-  recentLogs: RunLog[]
+  recentLogs: RunLog[],
+  calibration?: { prescription: CalibrationPrescription; runDate: string }
 ): PromptPayload {
   const system = `You are an expert running coach with deep knowledge of periodisation, \
 injury prevention, and training load management. You generate personalised weekly \
@@ -199,6 +257,12 @@ days as rest.
       ? `Injury history: ${profile.injuryHistory}`
       : "No reported injuries.";
 
+  const calibrationBlock = calibration
+    ? `\n## Calibration Run Context\nOn ${calibration.runDate}, this athlete completed a prescribed calibration run (${calibration.prescription.distanceMiles} mi easy). ` +
+      `The prescription was: "${calibration.prescription.description}". ` +
+      `Treat the actual performance data from that run as their true baseline — it is more reliable than self-reported fitness level.\n`
+    : "";
+
   const user = `Generate a one-week training plan for the following athlete.
 
 ## Athlete Profile
@@ -211,7 +275,7 @@ days as rest.
 - Available training days per week: ${profile.availabilityDays}
 - Race goal: ${goal}
 - ${injuryNote}
-
+${calibrationBlock}
 ## Recent Training Summary (last ${recentLogs.length} run${recentLogs.length !== 1 ? "s" : ""})
 ${summariseLogs(recentLogs)}
 

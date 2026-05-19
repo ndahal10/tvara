@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { RunLogSchema } from '@/lib/schemas';
 import type { TrainingPlan } from '@/lib/schemas';
@@ -259,13 +260,24 @@ type RateLimitError =
   | { kind: 'daily'; resetsIn: number };
 
 function LogForm() {
-  const [form, setForm] = useState<FormFields>(EMPTY_FORM);
+  const searchParams = useSearchParams();
+  const isCalibration = searchParams.get('calibration') === 'true';
+  const prefilledDistance = searchParams.get('distance') ?? '';
+
+  const [form, setForm] = useState<FormFields>({ ...EMPTY_FORM, distanceMiles: prefilledDistance });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState('');
   const [rateLimit, setRateLimit] = useState<RateLimitError | null>(null);
   const [plan, setPlan] = useState<TrainingPlan | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
+
+  // Keep distance in sync if the query param arrives after initial render
+  useEffect(() => {
+    if (prefilledDistance) {
+      setForm((prev) => ({ ...prev, distanceMiles: prefilledDistance }));
+    }
+  }, [prefilledDistance]);
 
   function setField(field: keyof FormFields, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -333,7 +345,7 @@ function LogForm() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(result.data),
+        body: JSON.stringify({ ...result.data, ...(isCalibration && { isCalibration: true }) }),
       });
 
       const data = await res.json();
@@ -378,10 +390,20 @@ function LogForm() {
       </nav>
 
       <div className="max-w-lg mx-auto px-4 pb-12">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-1">Log a Run</h1>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
+          {isCalibration ? 'Log your calibration run' : 'Log a Run'}
+        </h1>
         <p className="text-gray-500 dark:text-gray-400 text-sm mb-8">
-          We'll generate a fresh training plan after saving.
+          {isCalibration
+            ? 'Fill in what you actually ran. Your first training plan will be built from this data.'
+            : "We'll generate a fresh training plan after saving."}
         </p>
+
+        {isCalibration && (
+          <div className="mb-6 px-4 py-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-sm rounded-lg">
+            This is your calibration run — the distance is pre-filled from your prescription. Adjust it if you ran more or less.
+          </div>
+        )}
 
         {apiError && (
           <div className="mb-6 px-4 py-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm rounded-lg">

@@ -123,7 +123,7 @@ function OnboardingForm() {
         availability_days: result.data.availabilityDays,
       });
       if (dbError) throw dbError;
-      router.push('/dashboard');
+      router.push('/calibration');
     } catch (err) {
       console.error('Profile save failed:', err);
       setError('Failed to save your profile. Please try again.');

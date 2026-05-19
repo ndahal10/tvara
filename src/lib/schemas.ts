@@ -30,9 +30,25 @@ export const RunLogSchema = z.object({
   maxHeartRate: z.number().int().positive().optional(),
   cadence: z.number().int().positive().optional(),
   notes: z.string().max(500).optional(),
+  isCalibration: z.boolean().optional(),
 });
 
 export type RunLog = z.infer<typeof RunLogSchema>;
+
+// ─── CalibrationPrescription ──────────────────────────────────────────────────
+//
+// The AI-generated single-run prescription given to a new user before their
+// first training plan. Stored in profiles.calibration_prescription so the
+// calibration page can display it without re-generating, and so the plan
+// prompt can reference it as a baseline.
+
+export const CalibrationPrescriptionSchema = z.object({
+  distanceMiles: z.number().positive().max(10),
+  description: z.string().max(600),
+  whatToTrack: z.string().max(300),
+});
+
+export type CalibrationPrescription = z.infer<typeof CalibrationPrescriptionSchema>;
 
 // ─── UserProfile ──────────────────────────────────────────────────────────────
 //

@@ -6,6 +6,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { RunLogSchema, PlannedRunSchema, TrainingPlanSchema } from "@/lib/schemas";
 import type { UserProfile, RunLog } from "@/lib/schemas";
 import { buildPrompt, PROMPT_VERSION } from "@/lib/prompts";
+import type { CalibrationPrescription } from "@/lib/schemas";
 import { withMetrics } from "@/lib/withMetrics";
 
 // ─── Anthropic client ─────────────────────────────────────────────────────────
@@ -93,6 +94,7 @@ function mapRunLog(row: any): RunLog {
     maxHeartRate: row.max_heart_rate ?? undefined,
     cadence: row.cadence ?? undefined,
     notes: row.notes ?? undefined,
+    isCalibration: row.is_calibration ?? false,
   };
 }
 
@@ -130,6 +132,7 @@ async function handler(req: NextRequest) {
   }
 
   const log = parsed.data;
+  const isCalibration = log.isCalibration === true;
 
   // ── Step 3: Fetch profile ────────────────────────────────────────────────────
   const { data: profileRow, error: profileError } = await adminClient
@@ -173,6 +176,7 @@ async function handler(req: NextRequest) {
     max_heart_rate: log.maxHeartRate ?? null,
     cadence: log.cadence ?? null,
     notes: log.notes ?? null,
+    is_calibration: isCalibration,
   });
 
   if (logError) {
@@ -191,7 +195,16 @@ async function handler(req: NextRequest) {
   const recentLogs = (logRows ?? []).map(mapRunLog);
   const logsForPrompt = recentLogs.length > 0 ? recentLogs : [log];
 
-  const { system, user } = buildPrompt(profile, logsForPrompt);
+  const calibrationLog = recentLogs.find((l) => l.isCalibration);
+  const calibrationContext =
+    calibrationLog && profileRow.calibration_prescription
+      ? {
+          prescription: profileRow.calibration_prescription as CalibrationPrescription,
+          runDate: calibrationLog.date,
+        }
+      : undefined;
+
+  const { system, user } = buildPrompt(profile, logsForPrompt, calibrationContext);
 
   // ── Step 7: Call Claude ──────────────────────────────────────────────────────
   let claudeOutput: z.infer<typeof ClaudeOutputSchema>;
