@@ -144,6 +144,24 @@ export type PlannedRun = z.infer<typeof PlannedRunSchema>;
 //   it's always available without a second AI call. Capped at 2000 chars to
 //   keep Firestore document size reasonable.
 
+// ─── Race prediction ──────────────────────────────────────────────────────────
+
+export const PredictionRequestSchema = z.object({
+  feelingLevel: z.number().int().min(1).max(5),
+  feelingNote: z.string().max(200).optional(),
+});
+export type PredictionRequest = z.infer<typeof PredictionRequestSchema>;
+
+// Claude-only output: confidence + reasoning bullets.
+// Predicted times and training zones are computed deterministically in lib/vdot.ts.
+export const PredictionReasoningSchema = z.object({
+  confidence: z.enum(["low", "moderate", "high"]),
+  reasoning: z.string().max(600),
+});
+export type PredictionReasoning = z.infer<typeof PredictionReasoningSchema>;
+
+// ─── TrainingPlan ─────────────────────────────────────────────────────────────
+
 export const TrainingPlanSchema = z.object({
   generatedAt: z.string().datetime(),
   promptVersion: z

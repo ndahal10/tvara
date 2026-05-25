@@ -18,6 +18,25 @@ import { useAuth } from '@/context/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ThemeToggle from '@/components/ThemeToggle';
 import type { TrainingPlan, UserProfile, RunLog } from '@/lib/schemas';
+import type { TrainingZones } from '@/lib/vdot';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type RaceTimePrediction = { time: string; pacePerMile: string };
+
+type StoredPrediction = {
+  vdot: number;
+  predictions: {
+    fiveK: RaceTimePrediction;
+    tenK: RaceTimePrediction;
+    halfMarathon: RaceTimePrediction;
+  };
+  trainingZones: TrainingZones;
+  confidence: string;
+  reasoning: string;
+  feelingLevel: number;
+  createdAt: string;
+};
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
 
@@ -88,6 +107,19 @@ function mapRunLog(row: any): RunLog {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapPrediction(row: any): StoredPrediction {
+  return {
+    vdot: row.vdot,
+    predictions: row.predictions,
+    trainingZones: row.training_zones,
+    confidence: row.confidence,
+    reasoning: row.reasoning,
+    feelingLevel: row.feeling_level,
+    createdAt: row.created_at,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapPlan(row: any): TrainingPlan {
   return {
     generatedAt: row.generated_at,
@@ -123,11 +155,18 @@ function EmptyChart({ message }: { message: string }) {
 function DashboardContent() {
   const { user } = useAuth();
 
-  const [plan, setPlan]       = useState<TrainingPlan | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [logs, setLogs]       = useState<RunLog[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState('');
+  const [plan, setPlan]                     = useState<TrainingPlan | null>(null);
+  const [profile, setProfile]               = useState<UserProfile | null>(null);
+  const [logs, setLogs]                     = useState<RunLog[]>([]);
+  const [loading, setLoading]               = useState(true);
+  const [error, setError]                   = useState('');
+
+  const [latestPrediction, setLatestPrediction] = useState<StoredPrediction | null>(null);
+  const [predictFormOpen, setPredictFormOpen]   = useState(false);
+  const [predictLoading, setPredictLoading]     = useState(false);
+  const [predictError, setPredictError]         = useState('');
+  const [feelingLevel, setFeelingLevel]         = useState(3);
+  const [feelingNote, setFeelingNote]           = useState('');
 
   const userId = user!.id;
 
@@ -136,7 +175,7 @@ function DashboardContent() {
       try {
         const supabase = createClient();
 
-        const [profileRes, planRes, logsRes] = await Promise.all([
+        const [profileRes, planRes, logsRes, predRes] = await Promise.all([
           supabase.from('profiles').select('*').eq('id', userId).single(),
           supabase
             .from('training_plans')
@@ -152,10 +191,18 @@ function DashboardContent() {
             .eq('user_id', userId)
             .order('date', { ascending: false })
             .limit(10),
+          supabase
+            .from('race_predictions')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle(),
         ]);
 
-        if (profileRes.data) setProfile(mapProfile(profileRes.data));
-        if (planRes.data)    setPlan(mapPlan(planRes.data));
+        if (profileRes.data)  setProfile(mapProfile(profileRes.data));
+        if (planRes.data)     setPlan(mapPlan(planRes.data));
+        if (predRes.data)     setLatestPrediction(mapPrediction(predRes.data));
 
         const fetchedLogs = (logsRes.data ?? []).map(mapRunLog);
         setLogs(fetchedLogs.reverse());
@@ -168,6 +215,38 @@ function DashboardContent() {
     }
     fetchData();
   }, [userId]);
+
+  async function handleGetPrediction(e: React.FormEvent) {
+    e.preventDefault();
+    setPredictLoading(true);
+    setPredictError('');
+    try {
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      if (!token) throw new Error('No session');
+
+      const res = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ feelingLevel, feelingNote: feelingNote.trim() || undefined }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setPredictError(data.error ?? 'Failed to generate prediction');
+        return;
+      }
+
+      setLatestPrediction(data.prediction);
+      setPredictFormOpen(false);
+      setFeelingNote('');
+    } catch {
+      setPredictError('Failed to generate prediction. Please try again.');
+    } finally {
+      setPredictLoading(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -451,6 +530,201 @@ function DashboardContent() {
             </div>
           </SectionCard>
         )}
+
+        {/* Race Predictions */}
+        <SectionCard title="Race Predictions">
+          {latestPrediction && !predictFormOpen ? (
+            <>
+              {/* Header row */}
+              <div className="flex items-center justify-between -mt-1 mb-5">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                    VDOT {latestPrediction.vdot.toFixed(1)}
+                  </span>
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${
+                    latestPrediction.confidence === 'high'
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400'
+                      : latestPrediction.confidence === 'moderate'
+                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400'
+                      : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400'
+                  }`}>
+                    {latestPrediction.confidence} confidence
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-gray-400 dark:text-gray-500">
+                    {new Date(latestPrediction.createdAt).toLocaleDateString()}
+                  </span>
+                  <button
+                    onClick={() => setPredictFormOpen(true)}
+                    className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+                  >
+                    Refresh
+                  </button>
+                </div>
+              </div>
+
+              {/* Predicted times */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
+                {(
+                  [
+                    { label: '5K',            data: latestPrediction.predictions.fiveK },
+                    { label: '10K',           data: latestPrediction.predictions.tenK },
+                    { label: 'Half Marathon', data: latestPrediction.predictions.halfMarathon },
+                  ] as const
+                ).map(({ label, data }) => (
+                  <div
+                    key={label}
+                    className="bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-100 dark:border-gray-700 p-3 text-center"
+                  >
+                    <p className="text-xs font-medium text-gray-400 dark:text-gray-500 mb-1">{label}</p>
+                    <p className="text-lg font-bold text-gray-900 dark:text-white tabular-nums">{data.time}</p>
+                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{data.pacePerMile}/mi</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Training zones */}
+              <div className="mb-5">
+                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
+                  Training Zones
+                </p>
+                <div className="space-y-1.5">
+                  {(
+                    [
+                      { key: 'easy',       label: 'Easy',        color: 'bg-emerald-400' },
+                      { key: 'marathon',   label: 'Marathon',    color: 'bg-blue-400'    },
+                      { key: 'threshold',  label: 'Threshold',   color: 'bg-orange-400'  },
+                      { key: 'interval',   label: 'Interval',    color: 'bg-violet-400'  },
+                      { key: 'repetition', label: 'Repetition',  color: 'bg-rose-400'    },
+                    ] as const
+                  ).map(({ key, label, color }) => {
+                    const zone = latestPrediction.trainingZones[key];
+                    return (
+                      <div key={key} className="flex items-center gap-3 rounded-lg bg-gray-50 dark:bg-gray-700/50 px-3 py-2">
+                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${color}`} />
+                        <span className="text-sm text-gray-700 dark:text-gray-300 w-24 flex-shrink-0">{label}</span>
+                        <span className="text-sm font-medium text-gray-900 dark:text-white tabular-nums">
+                          {zone.fast} – {zone.slow}
+                          <span className="text-xs font-normal text-gray-400 dark:text-gray-500 ml-1">/mi</span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Reasoning */}
+              <div className="rounded-xl bg-white dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 p-4">
+                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
+                  How we calculated this
+                </p>
+                {(() => {
+                  const bullets = parseReasoning(latestPrediction.reasoning);
+                  return bullets ? (
+                    <ul className="space-y-2.5">
+                      {bullets.map((line, i) => (
+                        <li key={i} className="flex items-start gap-2.5">
+                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-indigo-400 flex-shrink-0" />
+                          <span className="text-sm text-gray-600 dark:text-gray-300 leading-snug">{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{latestPrediction.reasoning}</p>
+                  );
+                })()}
+              </div>
+            </>
+          ) : (
+            <>
+              {!predictFormOpen && (
+                <div className="text-center py-8">
+                  <p className="text-gray-500 dark:text-gray-400 mb-1">Analyze your race potential</p>
+                  <p className="text-sm text-gray-400 dark:text-gray-500 mb-5">
+                    We'll compute your VDOT score and predict 5K, 10K, and half marathon times — plus the exact training paces for every workout type.
+                  </p>
+                  <button
+                    onClick={() => setPredictFormOpen(true)}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-xl transition-colors"
+                  >
+                    Get predictions
+                  </button>
+                </div>
+              )}
+
+              {predictFormOpen && (
+                <form onSubmit={handleGetPrediction} className="space-y-5">
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                      How are you feeling today?
+                    </p>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {[
+                        { level: 1, label: 'Very tired' },
+                        { level: 2, label: 'Tired'      },
+                        { level: 3, label: 'Normal'     },
+                        { level: 4, label: 'Good'       },
+                        { level: 5, label: 'Peak form'  },
+                      ].map(({ level, label }) => (
+                        <button
+                          key={level}
+                          type="button"
+                          onClick={() => setFeelingLevel(level)}
+                          className={`rounded-xl border py-2.5 text-xs font-medium transition-colors ${
+                            feelingLevel === level
+                              ? 'bg-indigo-600 border-indigo-600 text-white'
+                              : 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                      Anything to add? <span className="font-normal text-gray-400">(optional)</span>
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={feelingNote}
+                      onChange={e => setFeelingNote(e.target.value)}
+                      maxLength={200}
+                      placeholder="e.g. legs feel heavy after yesterday's long run"
+                      className="w-full text-sm rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white px-3 py-2 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
+                    />
+                  </div>
+
+                  {predictError && (
+                    <p className="text-sm text-red-500">{predictError}</p>
+                  )}
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={predictLoading}
+                      className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium px-5 py-2 rounded-xl transition-colors flex items-center gap-2"
+                    >
+                      {predictLoading && (
+                        <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      )}
+                      {predictLoading ? 'Analyzing…' : 'Get predictions'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setPredictFormOpen(false); setPredictError(''); }}
+                      className="text-sm text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+        </SectionCard>
       </main>
     </div>
   );

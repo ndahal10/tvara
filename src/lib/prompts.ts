@@ -211,6 +211,81 @@ Respond with the JSON calibration prescription only.`;
   return { system, user };
 }
 
+// ─── buildPredictionReasoningPrompt ──────────────────────────────────────────
+//
+// Lean prompt — numbers are pre-computed by lib/vdot.ts. Claude's only job is
+// to assess confidence and write bullet-point reasoning the athlete can act on.
+
+export function buildPredictionReasoningPrompt(
+  profile: UserProfile,
+  recentLogs: RunLog[],
+  feeling: { level: number; note?: string },
+  referenceRun: { distanceMiles: number; paceMinPerMile: number; vdot: number; date: string } | null,
+  adjustedVdot: number,
+  predictions: { fiveK: string; tenK: string; halfMarathon: string }
+): PromptPayload {
+  const FEELING_LABELS: Record<number, string> = {
+    1: "very fatigued / heavy legs",
+    2: "a bit tired",
+    3: "normal / average",
+    4: "fresh and strong",
+    5: "peak form / race-ready",
+  };
+  const feelingLabel = FEELING_LABELS[feeling.level] ?? "normal";
+  const feelingContext = feeling.note?.trim()
+    ? `${feelingLabel} — "${feeling.note}"`
+    : feelingLabel;
+
+  const paceRunCount = recentLogs.filter(l => l.averagePaceMinsPerMile != null).length;
+
+  const system = `You are an expert running coach reviewing race time predictions computed \
+via the Jack Daniels VDOT formula.
+
+Your only job: assess prediction confidence and explain the results to the athlete in clear, \
+actionable bullet points. Do NOT change or question the predicted times — they are \
+mathematically derived.
+
+Confidence rules:
+- high: reference run ≥ 3 miles, 5+ runs with pace data
+- moderate: reference run 1–3 miles, OR 3–4 runs with pace data
+- low: fewer than 3 pace-logged runs, reference run < 1 mile, or VDOT estimated from profile only
+
+These predictions are based on training runs, not races. Race-day performance is typically \
+3–7% better due to adrenaline, taper, and competition — mention this once if confidence \
+is moderate or high.
+
+Respond with a single valid JSON object — no markdown fences, no prose outside the JSON:
+{
+  "confidence": <"low" | "moderate" | "high">,
+  "reasoning": <string — exactly 3 to 5 bullet points, each on its own line starting with \
+"• ". Max 120 chars each. Cover: data source used, key insight about training, \
+feeling adjustment effect, how to improve accuracy next time. No intro or closing sentence.>
+}`;
+
+  const refRunText = referenceRun
+    ? `${referenceRun.distanceMiles.toFixed(1)} mi at ${formatPace(referenceRun.paceMinPerMile)} /mi (${referenceRun.date})`
+    : "none — VDOT estimated from fitness profile";
+
+  const user = `Review these predictions for ${profile.name}.
+
+## Data
+- Reference run: ${refRunText}
+- Adjusted VDOT: ${adjustedVdot.toFixed(1)}
+- Pace-logged runs: ${paceRunCount} of ${recentLogs.length} total
+- Feeling today: ${feelingContext} (${feeling.level}/5)
+- Fitness level: ${profile.fitnessLevel}
+- Weekly mileage: ${profile.weeklyMileageMiles} miles/week
+
+## Computed Predictions
+- 5K:            ${predictions.fiveK}
+- 10K:           ${predictions.tenK}
+- Half marathon: ${predictions.halfMarathon}
+
+Respond with the JSON confidence assessment only.`;
+
+  return { system, user };
+}
+
 // ─── buildPrompt ──────────────────────────────────────────────────────────────
 
 export function buildPrompt(

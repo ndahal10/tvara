@@ -6,6 +6,20 @@
 
 ---
 
+## Join PaceWise
+
+**The app is live — no waitlist, no invite needed.**
+
+1. Go to **[pace-wise.vercel.app](https://pace-wise.vercel.app)**
+2. Sign up with your email or Google account
+3. Complete a short onboarding (name, age, fitness level, weekly mileage)
+4. Do a calibration run — a single easy effort that establishes your baseline
+5. Log runs after each workout and get an adaptive training plan instantly
+
+Your training plan updates every time you log a run. The more data you provide, the more personalised it becomes.
+
+---
+
 ## What it does
 
 Most running plans are static — they don't know you missed a workout, had a rough week, or just ran a PR. PaceWise is different. After every run you log, it analyzes your full training history and uses the Anthropic API to regenerate a personalized weekly plan that adapts to where you actually are.
@@ -15,6 +29,15 @@ Most running plans are static — they don't know you missed a workout, had a ro
 2. Server verifies the session and fetches their profile + recent runs from Supabase
 3. Anthropic API generates a structured, adaptive training plan
 4. Plan is validated with Zod and stored — dashboard updates instantly
+
+**Race prediction (VDOT):**
+
+After logging pace data, the dashboard computes your VDOT score — an effective VO₂max derived from the Jack Daniels & Gilbert (1979) formula. This produces:
+- Predicted finish times for 5K, 10K, and half marathon
+- Exact training zones (Easy / Marathon / Threshold / Interval / Repetition) in min/mile, so every workout type has a precise target pace
+- A confidence rating and reasoning from Claude based on the quality of your training data
+
+Predictions adjust in real time based on how you're feeling that day.
 
 ---
 
@@ -37,12 +60,14 @@ Most running plans are static — they don't know you missed a workout, had a ro
 ### Database Schema
 
 ```
-profiles        — one row per user; fitness level, weekly mileage, injury history
-run_logs        — individual runs: distance, pace, HR, cadence, notes
-training_plans  — AI-generated weekly plans (jsonb), versioned by prompt_version
-race_events     — target races with goal times
-request_metrics — API observability: route, status, response time, errors
+profiles          — one row per user; fitness level, weekly mileage, injury history, calibration prescription
+run_logs          — individual runs: distance, pace, HR, cadence, notes, calibration flag
+training_plans    — AI-generated weekly plans (jsonb), versioned by prompt_version
+race_predictions  — VDOT score, predicted race times, training zones, Claude reasoning
+request_metrics   — API observability: route, status, response time, errors
 ```
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for ER diagrams, sequence diagrams, and VDOT formula reference.
 
 All tables use row-level security policies — users can only read and write their own rows.
 
