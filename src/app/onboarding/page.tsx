@@ -40,10 +40,10 @@ function Field({
 }
 
 const inputBase =
-  'w-full bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] dark:focus:border-[#2200CC] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 placeholder-black/25 dark:placeholder-white/20';
+  'w-full bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#8d0b0b] dark:focus:border-[#8d0b0b] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 placeholder-black/25 dark:placeholder-white/20';
 
 const selectBase =
-  'w-full bg-white dark:bg-[#13131e] border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 appearance-none cursor-pointer';
+  'w-full bg-white dark:bg-[#181510] border-b border-black/20 dark:border-white/20 focus:border-[#8d0b0b] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 appearance-none cursor-pointer';
 
 function inputClass(error?: string) {
   return error ? `${inputBase} !border-b-red-400` : inputBase;
@@ -58,7 +58,7 @@ function selectClass(error?: string) {
 function SectionLabel({ number, title }: { number: string; title: string }) {
   return (
     <div className="flex items-center gap-4 py-2">
-      <span className="text-[#2200CC] text-xs font-bold tracking-[0.3em]">{number}</span>
+      <span className="text-[#8d0b0b] text-xs font-bold tracking-[0.3em]">{number}</span>
       <span className="flex-1 h-px bg-black/10 dark:bg-white/10" />
       <span className="text-black/40 dark:text-white/40 text-xs font-semibold tracking-[0.25em] uppercase">
         {title}
@@ -159,7 +159,7 @@ function OnboardingForm() {
   }
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#13131e] transition-colors duration-300">
+    <div className="min-h-screen bg-white dark:bg-[#181510] transition-colors duration-300">
 
       {/* Nav */}
       <nav className="flex items-center justify-between px-8 py-6">
@@ -175,7 +175,7 @@ function OnboardingForm() {
         <div className="mb-14">
           <h1 className="font-display text-black dark:text-white text-[clamp(56px,10vw,96px)] leading-none uppercase tracking-tight mb-4">
             BUILD YOUR<br />
-            <span className="text-[#2200CC]">PLAN.</span>
+            <span className="text-[#8d0b0b]">PLAN.</span>
           </h1>
           <p className="text-black/50 dark:text-white/50 text-sm font-medium tracking-wide max-w-sm text-pretty">
             We build your training around your body and your goals —&nbsp;not a generic template.
@@ -240,11 +240,11 @@ function OnboardingForm() {
               onChange={(e) => setField('gender', e.target.value)}
               className={selectClass(fieldErrors.gender)}
             >
-              <option value="" className="bg-white dark:bg-[#13131e]">Select…</option>
-              <option value="male" className="bg-white dark:bg-[#13131e]">Male</option>
-              <option value="female" className="bg-white dark:bg-[#13131e]">Female</option>
-              <option value="non_binary" className="bg-white dark:bg-[#13131e]">Non-binary</option>
-              <option value="prefer_not_to_say" className="bg-white dark:bg-[#13131e]">Prefer not to say</option>
+              <option value="" className="bg-white dark:bg-[#181510]">Select…</option>
+              <option value="male" className="bg-white dark:bg-[#181510]">Male</option>
+              <option value="female" className="bg-white dark:bg-[#181510]">Female</option>
+              <option value="non_binary" className="bg-white dark:bg-[#181510]">Non-binary</option>
+              <option value="prefer_not_to_say" className="bg-white dark:bg-[#181510]">Prefer not to say</option>
             </select>
           </Field>
 
@@ -258,11 +258,11 @@ function OnboardingForm() {
               onChange={(e) => setField('fitnessLevel', e.target.value)}
               className={selectClass(fieldErrors.fitnessLevel)}
             >
-              <option value="" className="bg-white dark:bg-[#13131e]">Select your level…</option>
-              <option value="beginner" className="bg-white dark:bg-[#13131e]">Beginner — new or returning after a break</option>
-              <option value="intermediate" className="bg-white dark:bg-[#13131e]">Intermediate — running consistently 6+ months</option>
-              <option value="advanced" className="bg-white dark:bg-[#13131e]">Advanced — regular racing, structured training</option>
-              <option value="elite" className="bg-white dark:bg-[#13131e]">Elite — competitive, high mileage</option>
+              <option value="" className="bg-white dark:bg-[#181510]">Select your level…</option>
+              <option value="beginner" className="bg-white dark:bg-[#181510]">Beginner — new or returning after a break</option>
+              <option value="intermediate" className="bg-white dark:bg-[#181510]">Intermediate — running consistently 6+ months</option>
+              <option value="advanced" className="bg-white dark:bg-[#181510]">Advanced — regular racing, structured training</option>
+              <option value="elite" className="bg-white dark:bg-[#181510]">Elite — competitive, high mileage</option>
             </select>
           </Field>
 
@@ -304,12 +304,12 @@ function OnboardingForm() {
               onChange={(e) => setField('raceGoalDistance', e.target.value)}
               className={selectClass(fieldErrors.raceGoalDistance)}
             >
-              <option value="none" className="bg-white dark:bg-[#13131e]">No specific race goal</option>
-              <option value="5k" className="bg-white dark:bg-[#13131e]">5K</option>
-              <option value="10k" className="bg-white dark:bg-[#13131e]">10K</option>
-              <option value="half_marathon" className="bg-white dark:bg-[#13131e]">Half marathon</option>
-              <option value="marathon" className="bg-white dark:bg-[#13131e]">Marathon</option>
-              <option value="ultra" className="bg-white dark:bg-[#13131e]">Ultra</option>
+              <option value="none" className="bg-white dark:bg-[#181510]">No specific race goal</option>
+              <option value="5k" className="bg-white dark:bg-[#181510]">5K</option>
+              <option value="10k" className="bg-white dark:bg-[#181510]">10K</option>
+              <option value="half_marathon" className="bg-white dark:bg-[#181510]">Half marathon</option>
+              <option value="marathon" className="bg-white dark:bg-[#181510]">Marathon</option>
+              <option value="ultra" className="bg-white dark:bg-[#181510]">Ultra</option>
             </select>
           </Field>
 
@@ -328,7 +328,7 @@ function OnboardingForm() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
+              className="w-full bg-[#8d0b0b] hover:bg-[#6b0808] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
             >
               {submitting ? 'SAVING…' : "LET'S RUN"}
             </button>

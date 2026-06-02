@@ -111,7 +111,7 @@ export default function MetricsDashboard() {
     return (
       <AdminShell>
         <div className="flex items-center justify-center h-full">
-          <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-[#8d0b0b] border-t-transparent rounded-full animate-spin" />
         </div>
       </AdminShell>
     );
@@ -163,7 +163,7 @@ export default function MetricsDashboard() {
           <MetricCard
             label="Requests shown"
             value={totalRequests}
-            accent="bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-900/40 text-blue-900 dark:text-blue-200"
+            accent="bg-[#8d0b0b]/5 dark:bg-blue-900/20 border-[#8d0b0b]/10 dark:border-[#8d0b0b]/20 text-blue-900 dark:text-blue-200"
           />
           <MetricCard
             label="Avg response time"
@@ -221,10 +221,10 @@ export default function MetricsDashboard() {
                 <Line
                   type="monotone"
                   dataKey="avgResponseTime"
-                  stroke="#2563eb"
+                  stroke="#8d0b0b"
                   strokeWidth={2.5}
                   dot={false}
-                  activeDot={{ r: 5, fill: '#2563eb', strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: '#8d0b0b', strokeWidth: 0 }}
                 />
               </LineChart>
             </ResponsiveContainer>

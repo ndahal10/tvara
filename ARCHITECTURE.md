@@ -104,6 +104,14 @@ erDiagram
         timestamptz approved_at
     }
 
+    contact_messages {
+        uuid id PK
+        text name
+        text email
+        text message
+        timestamptz created_at
+    }
+
     auth_users ||--o| profiles : "1-to-1"
     auth_users ||--o{ run_logs : "1-to-many"
     auth_users ||--o{ training_plans : "1-to-many"

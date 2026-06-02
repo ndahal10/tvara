@@ -62,7 +62,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-white font-semibold text-base uppercase tracking-widest mb-3">7. Your Data</h2>
-            <p>You retain ownership of the data you submit to Tvara. By using the service, you grant us a limited license to process your data solely for the purpose of providing the service. See our <Link href="/privacy" className="text-[#2200CC] hover:text-blue-400 transition-colors">Privacy Policy</Link> for details.</p>
+            <p>You retain ownership of the data you submit to Tvara. By using the service, you grant us a limited license to process your data solely for the purpose of providing the service. See our <Link href="/privacy" className="text-[#8d0b0b] hover:text-[#c04040] transition-colors">Privacy Policy</Link> for details.</p>
           </section>
 
           <section>
@@ -77,7 +77,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-white font-semibold text-base uppercase tracking-widest mb-3">10. Contact</h2>
-            <p>Questions? Email us at <a href="mailto:tvara.app@gmail.com" className="text-[#2200CC] hover:text-blue-400 transition-colors">tvara.app@gmail.com</a>.</p>
+            <p>Questions? Email us at <a href="mailto:tvara.app@gmail.com" className="text-[#8d0b0b] hover:text-[#c04040] transition-colors">tvara.app@gmail.com</a>.</p>
           </section>
 
         </div>

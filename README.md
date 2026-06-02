@@ -8,7 +8,9 @@
 
 ## Access
 
-Tvara is invite-only. Request access from the login page — submissions are reviewed manually and approved users receive instructions to create their account.
+Tvara is invite-only. Request access at [tvara-app.com](https://tvara-app.com) — submissions are reviewed manually and approved users receive a password creation link.
+
+Questions? Email [tvara.app@gmail.com](mailto:tvara.app@gmail.com)
 
 ---
 
@@ -88,6 +90,10 @@ A protected `/admin` section (requires `app_metadata.is_admin = true`) provides:
 
 All API routes are instrumented via a `withMetrics` HOF that fire-and-forgets a row into `request_metrics` after each request.
 
+### Landing Page
+
+Single-page layout with entrance animations and a full-screen hamburger overlay nav. Sections: hero (cream `#e7e3dd` bg) → what it is → how it works → who it's for → origin story → CTA. No separate /about page — the story lives inline.
+
 ### Authentication & Access Control
 
 - Supabase `onAuthStateChange` drives an `AuthContext` that wraps the app
@@ -96,6 +102,14 @@ All API routes are instrumented via a `withMetrics` HOF that fire-and-forgets a 
 - Approved users return to the sign-up flow, which detects their approved status and presents a password creation step
 - Google OAuth uses the redirect flow via `/auth/callback`
 - API routes verify JWTs server-side with the service-role admin client
+
+### Theme System
+
+Custom light/dark toggle — no third-party library. Default is light mode.
+- Brand colors: `#8d0b0b` (deep red), `#e7e3dd` (cream)
+- Dark palette: warm dark `#181510` background, not blue-tinted
+- Light palette: clean white with warm-tinted surfaces
+- Theme stored in `localStorage`, toggled via `ThemeContext`, applied via `data-theme` on `<html>`
 
 ---
 

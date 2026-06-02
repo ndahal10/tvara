@@ -47,7 +47,7 @@ export default function AdminLogin() {
       <div className="flex-1 flex items-center justify-center px-4 pb-16">
         <div className="w-full max-w-sm">
           <div className="mb-8 text-center">
-            <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-2">Tvara</p>
+            <p className="text-xs font-semibold text-[#8d0b0b] dark:text-indigo-400 uppercase tracking-widest mb-2">Tvara</p>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Admin Access</h1>
           </div>
 
@@ -64,7 +64,7 @@ export default function AdminLogin() {
               placeholder="Email"
               value={email}
               onChange={(e) => { setEmail(e.target.value); setError(''); }}
-              className="w-full px-4 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+              className="w-full px-4 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#8d0b0b] focus:border-transparent transition-all"
             />
             <input
               type="password"
@@ -72,12 +72,12 @@ export default function AdminLogin() {
               placeholder="Password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(''); }}
-              className="w-full px-4 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+              className="w-full px-4 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#8d0b0b] focus:border-transparent transition-all"
             />
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-colors disabled:opacity-50 text-sm"
+              className="w-full bg-[#8d0b0b] hover:bg-[#8d0b0b] text-white font-semibold py-3 rounded-xl transition-colors disabled:opacity-50 text-sm"
             >
               {loading ? 'Signing in…' : 'Sign in'}
             </button>

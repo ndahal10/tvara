@@ -20,7 +20,7 @@ async function getRedirectPath(userId: string): Promise<string> {
 }
 
 const inputBase =
-  'w-full bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 placeholder-black/25 dark:placeholder-white/20';
+  'w-full bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#8d0b0b] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 placeholder-black/25 dark:placeholder-white/20';
 
 const labelBase =
   'text-black/60 dark:text-white/70 text-xs font-semibold tracking-[0.18em] uppercase block mb-2';
@@ -158,10 +158,10 @@ export default function Login() {
   // ── Heading copy ───────────────────────────────────────────────────────────
 
   const heading: Record<AuthMode, React.ReactNode> = {
-    signin: <>WELCOME<br /><span className="text-[#2200CC]">BACK.</span></>,
-    waitlist: <>JOIN<br /><span className="text-[#2200CC]">TVARA.</span></>,
-    'create-account': <>CREATE<br /><span className="text-[#2200CC]">ACCOUNT.</span></>,
-    submitted: <>YOU&apos;RE<br /><span className="text-[#2200CC]">ON THE LIST.</span></>,
+    signin: <>WELCOME<br /><span className="text-[#8d0b0b]">BACK.</span></>,
+    waitlist: <>JOIN<br /><span className="text-[#8d0b0b]">TVARA.</span></>,
+    'create-account': <>CREATE<br /><span className="text-[#8d0b0b]">ACCOUNT.</span></>,
+    submitted: <>YOU&apos;RE<br /><span className="text-[#8d0b0b]">ON THE LIST.</span></>,
   };
 
   const subheading: Record<AuthMode, string> = {
@@ -172,7 +172,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#13131e] transition-colors duration-300 flex flex-col">
+    <div className="min-h-screen bg-white dark:bg-[#181510] transition-colors duration-300 flex flex-col">
 
       {/* Nav */}
       <nav className="flex items-center justify-between px-8 py-6">
@@ -261,7 +261,7 @@ export default function Login() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
+                    className="w-full bg-[#8d0b0b] hover:bg-[#6b0808] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
                   >
                     {loading ? 'PLEASE WAIT…' : 'SIGN IN'}
                   </button>
@@ -287,7 +287,7 @@ export default function Login() {
                 Don&apos;t have an account?{' '}
                 <button
                   onClick={goToWaitlist}
-                  className="text-[#2200CC] hover:text-[#1a00aa] font-semibold transition-colors"
+                  className="text-[#8d0b0b] hover:text-[#6b0808] font-semibold transition-colors"
                 >
                   Request access
                 </button>
@@ -341,7 +341,7 @@ export default function Login() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
+                    className="w-full bg-[#8d0b0b] hover:bg-[#6b0808] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
                   >
                     {loading ? 'SUBMITTING…' : 'REQUEST ACCESS'}
                   </button>
@@ -352,7 +352,7 @@ export default function Login() {
                 Already have an account?{' '}
                 <button
                   onClick={goToSignIn}
-                  className="text-[#2200CC] hover:text-[#1a00aa] font-semibold transition-colors"
+                  className="text-[#8d0b0b] hover:text-[#6b0808] font-semibold transition-colors"
                 >
                   Sign in
                 </button>
@@ -399,7 +399,7 @@ export default function Login() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
+                    className="w-full bg-[#8d0b0b] hover:bg-[#6b0808] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
                   >
                     {loading ? 'CREATING…' : 'CREATE ACCOUNT'}
                   </button>
@@ -410,7 +410,7 @@ export default function Login() {
                 Wrong email?{' '}
                 <button
                   onClick={goToWaitlist}
-                  className="text-[#2200CC] hover:text-[#1a00aa] font-semibold transition-colors"
+                  className="text-[#8d0b0b] hover:text-[#6b0808] font-semibold transition-colors"
                 >
                   Go back
                 </button>
@@ -434,7 +434,7 @@ export default function Login() {
                 Already approved?{' '}
                 <button
                   onClick={goToSignIn}
-                  className="text-[#2200CC] hover:text-[#1a00aa] font-semibold transition-colors"
+                  className="text-[#8d0b0b] hover:text-[#6b0808] font-semibold transition-colors"
                 >
                   Sign in
                 </button>

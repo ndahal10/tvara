@@ -40,7 +40,7 @@ const DAY_NAMES_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const TYPE_BG: Record<string, string> = {
   easy:          'bg-emerald-500',
   tempo:         'bg-orange-500',
-  long:          'bg-blue-500',
+  long:          'bg-[#8d0b0b]',
   interval:      'bg-violet-500',
   rest:          'bg-black/10 dark:bg-white/10',
   'cross-train': 'bg-teal-500',
@@ -49,7 +49,7 @@ const TYPE_BG: Record<string, string> = {
 const TYPE_COLOR: Record<string, string> = {
   easy:          'text-emerald-500',
   tempo:         'text-orange-500',
-  long:          'text-blue-500',
+  long:          'text-[#8d0b0b]',
   interval:      'text-violet-500',
   rest:          'text-black/30 dark:text-white/30',
   'cross-train': 'text-teal-500',
@@ -58,7 +58,7 @@ const TYPE_COLOR: Record<string, string> = {
 const todayDow = (() => { const d = new Date().getDay(); return d === 0 ? 7 : d; })();
 
 const inputBase =
-  'w-full bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 placeholder-black/25 dark:placeholder-white/20';
+  'w-full bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#8d0b0b] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 placeholder-black/25 dark:placeholder-white/20';
 
 function inputClass(error?: string) {
   return error ? `${inputBase} !border-b-red-400` : inputBase;
@@ -88,7 +88,7 @@ function Field({
 function SectionLabel({ number, title }: { number: string; title: string }) {
   return (
     <div className="flex items-center gap-4 py-2">
-      <span className="text-[#2200CC] text-xs font-bold tracking-[0.3em]">{number}</span>
+      <span className="text-[#8d0b0b] text-xs font-bold tracking-[0.3em]">{number}</span>
       <span className="flex-1 h-px bg-black/10 dark:bg-white/10" />
       <span className="text-black/40 dark:text-white/40 text-xs font-semibold tracking-[0.25em] uppercase">{title}</span>
     </div>
@@ -118,7 +118,7 @@ function PlanView({ plan, remaining, onReset }: { plan: TrainingPlan; remaining:
   const runDays    = plan.weeklyPlan.filter(r => r.type !== 'rest').length;
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#13131e] transition-colors duration-300">
+    <div className="min-h-screen bg-white dark:bg-[#181510] transition-colors duration-300">
       <Nav right={remaining !== null ? (
         <span className="text-[10px] font-semibold text-black/30 dark:text-white/30 uppercase tracking-[0.2em]">
           {remaining} generation{remaining !== 1 ? 's' : ''} left today
@@ -130,7 +130,7 @@ function PlanView({ plan, remaining, onReset }: { plan: TrainingPlan; remaining:
         {/* Heading */}
         <div>
           <h1 className="font-display text-black dark:text-white text-[clamp(56px,10vw,88px)] leading-none uppercase tracking-tight">
-            YOUR<br /><span className="text-[#2200CC]">PLAN.</span>
+            YOUR<br /><span className="text-[#8d0b0b]">PLAN.</span>
           </h1>
           <p className="text-black/40 dark:text-white/40 text-sm font-medium tracking-wide mt-3">
             {new Date(plan.generatedAt).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
@@ -145,9 +145,9 @@ function PlanView({ plan, remaining, onReset }: { plan: TrainingPlan; remaining:
               const isRest  = run.type === 'rest';
               return (
                 <div key={run.dayOfWeek} className={`flex flex-col items-center py-3 px-1 border transition-colors ${
-                  isToday ? 'border-[#2200CC] bg-[#2200CC]/5' : 'border-black/[0.07] dark:border-white/[0.07]'
+                  isToday ? 'border-[#8d0b0b] bg-[#8d0b0b]/5' : 'border-black/[0.07] dark:border-white/[0.07]'
                 }`}>
-                  <span className={`text-[9px] font-bold tracking-widest ${isToday ? 'text-[#2200CC]' : 'text-black/40 dark:text-white/40'}`}>
+                  <span className={`text-[9px] font-bold tracking-widest ${isToday ? 'text-[#8d0b0b]' : 'text-black/40 dark:text-white/40'}`}>
                     {DAY_NAMES[run.dayOfWeek - 1]}
                   </span>
                   <div className={`my-2 w-1.5 h-1.5 rounded-full ${isRest ? 'bg-black/15 dark:bg-white/15' : TYPE_BG[run.type] ?? 'bg-gray-400'}`} />
@@ -210,7 +210,7 @@ function PlanView({ plan, remaining, onReset }: { plan: TrainingPlan; remaining:
                   <ul className="space-y-2.5">
                     {bullets.map((line, i) => (
                       <li key={i} className="flex items-start gap-2.5">
-                        <span className="mt-1.5 w-1 h-1 rounded-full bg-[#2200CC] flex-shrink-0" />
+                        <span className="mt-1.5 w-1 h-1 rounded-full bg-[#8d0b0b] flex-shrink-0" />
                         <span className="text-sm text-black/60 dark:text-white/60 leading-snug">{line}</span>
                       </li>
                     ))}
@@ -226,7 +226,7 @@ function PlanView({ plan, remaining, onReset }: { plan: TrainingPlan; remaining:
         {/* CTAs */}
         <div className="flex flex-col gap-3 pt-2">
           <Link href="/dashboard"
-            className="w-full bg-[#2200CC] hover:bg-[#1a00aa] text-white font-display text-xl tracking-widest uppercase py-4 text-center transition-colors">
+            className="w-full bg-[#8d0b0b] hover:bg-[#6b0808] text-white font-display text-xl tracking-widest uppercase py-4 text-center transition-colors">
             VIEW DASHBOARD
           </Link>
           <button onClick={onReset}
@@ -357,7 +357,7 @@ function LogForm() {
   if (plan) return <PlanView plan={plan} remaining={remaining} onReset={handleReset} />;
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#13131e] transition-colors duration-300">
+    <div className="min-h-screen bg-white dark:bg-[#181510] transition-colors duration-300">
       <Nav />
 
       <div className="max-w-2xl mx-auto px-8 pb-24">
@@ -365,7 +365,7 @@ function LogForm() {
         {/* Header */}
         <div className="mb-12">
           <h1 className="font-display text-black dark:text-white text-[clamp(56px,10vw,88px)] leading-none uppercase tracking-tight mb-4">
-            {isCalibration ? <>CALIBRATION<br /><span className="text-[#2200CC]">RUN.</span></> : <>LOG YOUR<br /><span className="text-[#2200CC]">RUN.</span></>}
+            {isCalibration ? <>CALIBRATION<br /><span className="text-[#8d0b0b]">RUN.</span></> : <>LOG YOUR<br /><span className="text-[#8d0b0b]">RUN.</span></>}
           </h1>
           <p className="text-black/50 dark:text-white/50 text-sm font-medium tracking-wide text-pretty">
             {isCalibration
@@ -376,7 +376,7 @@ function LogForm() {
 
         {/* Calibration note */}
         {isCalibration && (
-          <div className="mb-8 px-5 py-3 border border-[#2200CC]/30 bg-[#2200CC]/5 text-[#2200CC] text-sm tracking-wide">
+          <div className="mb-8 px-5 py-3 border border-[#8d0b0b]/30 bg-[#8d0b0b]/5 text-[#8d0b0b] text-sm tracking-wide">
             Distance is pre-filled from your prescription — adjust it if you ran more or less.
           </div>
         )}
@@ -437,7 +437,7 @@ function LogForm() {
               if (!form.averagePaceMinsPerMile.trim() || parsed == null) return null;
               const m = Math.floor(parsed);
               const s = Math.round((parsed - m) * 60).toString().padStart(2, '0');
-              return <p className="mt-1.5 text-xs text-[#2200CC] tracking-wide">= {m}:{s} min/mile</p>;
+              return <p className="mt-1.5 text-xs text-[#8d0b0b] tracking-wide">= {m}:{s} min/mile</p>;
             })()}
           </Field>
 
@@ -471,7 +471,7 @@ function LogForm() {
           {/* Submit */}
           <div className="pt-4">
             <button type="submit" disabled={submitting || rateLimit?.kind === 'daily'}
-              className="w-full bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200">
+              className="w-full bg-[#8d0b0b] hover:bg-[#6b0808] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200">
               {submitting ? 'SAVING…' : 'LOG RUN'}
             </button>
             {remaining !== null && (

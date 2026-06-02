@@ -47,7 +47,7 @@ export default function ContactForm() {
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#2200CC] transition-colors"
+          className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#8d0b0b] transition-colors"
         />
       </div>
       <div>
@@ -57,7 +57,7 @@ export default function ContactForm() {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#2200CC] transition-colors"
+          className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#8d0b0b] transition-colors"
         />
       </div>
       <div>
@@ -67,7 +67,7 @@ export default function ContactForm() {
           required
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#2200CC] transition-colors resize-none"
+          className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#8d0b0b] transition-colors resize-none"
         />
       </div>
 

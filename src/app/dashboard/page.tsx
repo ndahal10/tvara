@@ -46,7 +46,7 @@ const DAY_NAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 const TYPE_COLOR: Record<string, string> = {
   easy:          'text-emerald-500',
   tempo:         'text-orange-500',
-  long:          'text-blue-500',
+  long:          'text-[#8d0b0b]',
   interval:      'text-violet-500',
   rest:          'text-black/30 dark:text-white/30',
   'cross-train': 'text-teal-500',
@@ -55,7 +55,7 @@ const TYPE_COLOR: Record<string, string> = {
 const TYPE_BG: Record<string, string> = {
   easy:          'bg-emerald-500',
   tempo:         'bg-orange-500',
-  long:          'bg-blue-500',
+  long:          'bg-[#8d0b0b]',
   interval:      'bg-violet-500',
   rest:          'bg-black/10 dark:bg-white/10',
   'cross-train': 'bg-teal-500',
@@ -63,7 +63,7 @@ const TYPE_BG: Record<string, string> = {
 
 const ZONE_COLOR: Record<string, string> = {
   easy:       'bg-emerald-500',
-  marathon:   'bg-blue-500',
+  marathon:   'bg-[#8d0b0b]',
   threshold:  'bg-orange-500',
   interval:   'bg-violet-500',
   repetition: 'bg-rose-500',
@@ -141,7 +141,7 @@ function Panel({
   title: string; children: React.ReactNode; action?: React.ReactNode; className?: string;
 }) {
   return (
-    <section className={`bg-white dark:bg-[#1a1a2e] border border-black/[0.07] dark:border-white/[0.07] p-6 ${className}`}>
+    <section className={`bg-white dark:bg-[#211d17] border border-black/[0.07] dark:border-white/[0.07] p-6 ${className}`}>
       <div className="flex items-center justify-between mb-5">
         <h2 className="text-[10px] font-bold text-black/40 dark:text-white/40 uppercase tracking-[0.25em]">
           {title}
@@ -248,9 +248,9 @@ function DashboardContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#13131e]">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#181510]">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-8 h-8 border-2 border-[#2200CC] border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-[#8d0b0b] border-t-transparent rounded-full animate-spin" />
           <p className="text-xs text-black/40 dark:text-white/40 tracking-[0.2em] uppercase">Loading…</p>
         </div>
       </div>
@@ -259,11 +259,11 @@ function DashboardContent() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#13131e]">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#181510]">
         <div className="text-center space-y-3">
           <p className="text-red-500 text-sm">{error}</p>
           <button onClick={() => window.location.reload()}
-            className="text-xs text-[#2200CC] underline tracking-wide">
+            className="text-xs text-[#8d0b0b] underline tracking-wide">
             Try again
           </button>
         </div>
@@ -293,15 +293,15 @@ function DashboardContent() {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#13131e] transition-colors duration-300">
+    <div className="min-h-screen bg-gray-50 dark:bg-[#181510] transition-colors duration-300">
 
       {/* ── Header ────────────────────────────────────────────────────────── */}
-      <header className="bg-white dark:bg-[#13131e] border-b border-black/[0.07] dark:border-white/[0.07] sticky top-0 z-20">
+      <header className="bg-white dark:bg-[#181510] border-b border-black/[0.07] dark:border-white/[0.07] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-black dark:text-white text-lg font-bold tracking-widest uppercase">Tvara</span>
             {profile?.fitnessLevel && (
-              <span className="text-[10px] font-bold px-2 py-1 border border-[#2200CC]/30 text-[#2200CC] uppercase tracking-widest">
+              <span className="text-[10px] font-bold px-2 py-1 border border-[#8d0b0b]/30 text-[#8d0b0b] uppercase tracking-widest">
                 {profile.fitnessLevel}
               </span>
             )}
@@ -315,7 +315,7 @@ function DashboardContent() {
             <ThemeToggle />
             <Link
               href="/log"
-              className="bg-[#2200CC] hover:bg-[#1a00aa] text-white text-xs font-bold tracking-widest uppercase px-5 py-2.5 transition-colors"
+              className="bg-[#8d0b0b] hover:bg-[#6b0808] text-white text-xs font-bold tracking-widest uppercase px-5 py-2.5 transition-colors"
             >
               + LOG RUN
             </Link>
@@ -338,7 +338,7 @@ function DashboardContent() {
         {/* ── Stats row ───────────────────────────────────────────────────── */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {stats.map(stat => (
-            <div key={stat.label} className="bg-white dark:bg-[#1a1a2e] border border-black/[0.07] dark:border-white/[0.07] p-5">
+            <div key={stat.label} className="bg-white dark:bg-[#211d17] border border-black/[0.07] dark:border-white/[0.07] p-5">
               <p className="font-display text-black dark:text-white text-[clamp(28px,4vw,44px)] leading-none tracking-tight">
                 {stat.value}
                 {stat.unit && <span className="text-lg ml-1 text-black/40 dark:text-white/40">{stat.unit}</span>}
@@ -374,12 +374,12 @@ function DashboardContent() {
                         key={run.dayOfWeek}
                         className={`flex flex-col items-center py-3 px-1 border transition-colors ${
                           isToday
-                            ? 'border-[#2200CC] bg-[#2200CC]/5'
+                            ? 'border-[#8d0b0b] bg-[#8d0b0b]/5'
                             : 'border-black/[0.07] dark:border-white/[0.07]'
                         }`}
                       >
                         <span className={`text-[9px] font-bold tracking-widest ${
-                          isToday ? 'text-[#2200CC]' : 'text-black/40 dark:text-white/40'
+                          isToday ? 'text-[#8d0b0b]' : 'text-black/40 dark:text-white/40'
                         }`}>
                           {DAY_NAMES[run.dayOfWeek - 1]}
                         </span>
@@ -433,7 +433,7 @@ function DashboardContent() {
                         <ul className="space-y-2">
                           {bullets.map((line, i) => (
                             <li key={i} className="flex items-start gap-2.5">
-                              <span className="mt-1.5 w-1 h-1 rounded-full bg-[#2200CC] flex-shrink-0" />
+                              <span className="mt-1.5 w-1 h-1 rounded-full bg-[#8d0b0b] flex-shrink-0" />
                               <span className="text-xs text-black/60 dark:text-white/60 leading-snug">{line}</span>
                             </li>
                           ))}
@@ -451,7 +451,7 @@ function DashboardContent() {
                   heading="No plan yet."
                   sub="Log your first run and we'll build a personalised weekly plan for you."
                   cta={
-                    <Link href="/log" className="bg-[#2200CC] hover:bg-[#1a00aa] text-white text-xs font-bold tracking-widest uppercase px-8 py-3 transition-colors">
+                    <Link href="/log" className="bg-[#8d0b0b] hover:bg-[#6b0808] text-white text-xs font-bold tracking-widest uppercase px-8 py-3 transition-colors">
                       LOG YOUR FIRST RUN
                     </Link>
                   }
@@ -467,7 +467,7 @@ function DashboardContent() {
               action={
                 latestPrediction && !predictFormOpen ? (
                   <button onClick={() => setPredictFormOpen(true)}
-                    className="text-[10px] font-bold text-[#2200CC] hover:text-[#1a00aa] uppercase tracking-[0.2em] transition-colors">
+                    className="text-[10px] font-bold text-[#8d0b0b] hover:text-[#6b0808] uppercase tracking-[0.2em] transition-colors">
                     Refresh
                   </button>
                 ) : undefined
@@ -478,7 +478,7 @@ function DashboardContent() {
                 <div className="space-y-6">
                   {/* VDOT score */}
                   <div className="flex items-end gap-3">
-                    <span className="font-display text-[#2200CC] text-[72px] leading-none">
+                    <span className="font-display text-[#8d0b0b] text-[72px] leading-none">
                       {latestPrediction.vdot.toFixed(1)}
                     </span>
                     <div className="pb-2">
@@ -550,7 +550,7 @@ function DashboardContent() {
                   sub="We'll compute your VDOT score and predict your 5K, 10K, and half marathon times."
                   cta={
                     <button onClick={() => setPredictFormOpen(true)}
-                      className="bg-[#2200CC] hover:bg-[#1a00aa] text-white text-xs font-bold tracking-widest uppercase px-8 py-3 transition-colors">
+                      className="bg-[#8d0b0b] hover:bg-[#6b0808] text-white text-xs font-bold tracking-widest uppercase px-8 py-3 transition-colors">
                       GET PREDICTIONS
                     </button>
                   }
@@ -572,8 +572,8 @@ function DashboardContent() {
                         <button key={level} type="button" onClick={() => setFeelingLevel(level)}
                           className={`py-2.5 text-[9px] font-bold uppercase tracking-wider border transition-colors ${
                             feelingLevel === level
-                              ? 'bg-[#2200CC] border-[#2200CC] text-white'
-                              : 'border-black/10 dark:border-white/10 text-black/40 dark:text-white/40 hover:border-[#2200CC]/50'
+                              ? 'bg-[#8d0b0b] border-[#8d0b0b] text-white'
+                              : 'border-black/10 dark:border-white/10 text-black/40 dark:text-white/40 hover:border-[#8d0b0b]/50'
                           }`}
                         >
                           {label}
@@ -588,7 +588,7 @@ function DashboardContent() {
                     </label>
                     <textarea rows={2} value={feelingNote} onChange={e => setFeelingNote(e.target.value)}
                       maxLength={200} placeholder="e.g. legs feel heavy after yesterday's long run"
-                      className="w-full text-xs bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] py-2 text-black dark:text-white placeholder-black/25 dark:placeholder-white/20 outline-none resize-none transition-colors"
+                      className="w-full text-xs bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#8d0b0b] py-2 text-black dark:text-white placeholder-black/25 dark:placeholder-white/20 outline-none resize-none transition-colors"
                     />
                   </div>
 
@@ -596,7 +596,7 @@ function DashboardContent() {
 
                   <div className="flex items-center gap-4">
                     <button type="submit" disabled={predictLoading}
-                      className="bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white text-xs font-bold tracking-widest uppercase px-6 py-2.5 transition-colors flex items-center gap-2">
+                      className="bg-[#8d0b0b] hover:bg-[#6b0808] disabled:opacity-40 text-white text-xs font-bold tracking-widest uppercase px-6 py-2.5 transition-colors flex items-center gap-2">
                       {predictLoading && <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                       {predictLoading ? 'Analyzing…' : 'Get predictions'}
                     </button>
@@ -628,7 +628,7 @@ function DashboardContent() {
                   <YAxis tick={{ fontSize: 10, fill: tickColor }} axisLine={false} tickLine={false} width={28} />
                   <Tooltip contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 0, fontSize: 11 }}
                     formatter={(v: number | undefined) => [`${v ?? 0} mi`, 'Distance']} />
-                  <Bar dataKey="miles" fill="#2200CC" radius={[2, 2, 0, 0]} />
+                  <Bar dataKey="miles" fill="#8d0b0b" radius={[2, 2, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -669,7 +669,7 @@ function DashboardContent() {
                     reversed domain={['auto', 'auto']} tickFormatter={formatPace} />
                   <Tooltip contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 0, fontSize: 11 }}
                     formatter={(v: number | undefined) => [formatPace(v ?? 0) + ' /mi', 'Pace']} />
-                  <Line type="monotone" dataKey="pace" stroke="#2200CC" strokeWidth={2} dot={{ r: 2, fill: '#2200CC' }} activeDot={{ r: 4 }} />
+                  <Line type="monotone" dataKey="pace" stroke="#8d0b0b" strokeWidth={2} dot={{ r: 2, fill: '#8d0b0b' }} activeDot={{ r: 4 }} />
                 </LineChart>
               </ResponsiveContainer>
             )}

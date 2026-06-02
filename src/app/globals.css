@@ -3,26 +3,26 @@
 /* Tailwind dark: variant triggers on data-theme="dark" attribute */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ── Dark theme (default) — soft blue-black ── */
+/* ── Dark theme — warm dark ── */
 :root {
-  --color-bg:           #13131e;
-  --color-surface:      #1a1a2e;
-  --color-surface-2:    #222238;
-  --color-border:       #2e2e4a;
-  --color-text:         #eeeef8;
-  --color-text-muted:   #9090b8;
-  --color-accent:       #3311dd;
+  --color-bg:           #181510;
+  --color-surface:      #211d17;
+  --color-surface-2:    #2a2520;
+  --color-border:       #3a3025;
+  --color-text:         #f0ece5;
+  --color-text-muted:   #9a8878;
+  --color-accent:       #8d0b0b;
 }
 
-/* ── Light theme override — clean white ── */
+/* ── Light theme — clean white ── */
 [data-theme="light"] {
   --color-bg:           #ffffff;
-  --color-surface:      #f8fafc;
-  --color-surface-2:    #f1f5f9;
-  --color-border:       #e2e8f0;
-  --color-text:         #0f172a;
-  --color-text-muted:   #64748b;
-  --color-accent:       #2563eb;
+  --color-surface:      #f8f6f3;
+  --color-surface-2:    #f0ece6;
+  --color-border:       #ddd9d2;
+  --color-text:         #1a0a0a;
+  --color-text-muted:   #6b5e54;
+  --color-accent:       #8d0b0b;
 }
 
 @theme inline {

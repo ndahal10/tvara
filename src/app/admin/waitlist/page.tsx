@@ -132,7 +132,7 @@ export default function WaitlistPage() {
               onClick={() => setTab(key)}
               className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
                 tab === key
-                  ? 'bg-blue-600 text-white shadow-sm'
+                  ? 'bg-[#8d0b0b] text-white shadow-sm'
                   : 'text-slate-400 hover:text-white'
               }`}
             >

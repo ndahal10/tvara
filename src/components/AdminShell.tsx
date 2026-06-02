@@ -51,7 +51,7 @@ function SignOutIcon() {
 
 function RunnerIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#c04040]">
       <circle cx="13" cy="4" r="2" />
       <path d="m6 8 4 2 2 5 3-3 3 3" />
       <path d="m6 18 3-3" />
@@ -90,7 +90,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <div className="flex items-center gap-2.5 mb-0.5">
             <img src="/logo.png" alt="Tvara" className="h-8 w-auto bg-white/90 rounded-sm px-1.5 py-1" />
           </div>
-          <span className="text-xs font-semibold text-blue-400 uppercase tracking-widest">Admin</span>
+          <span className="text-xs font-semibold text-[#c04040] uppercase tracking-widest">Admin</span>
         </div>
 
         {/* Nav */}
@@ -103,7 +103,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                 href={href}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   active
-                    ? 'bg-blue-600 text-white shadow-sm shadow-blue-900/50'
+                    ? 'bg-[#8d0b0b] text-white shadow-sm shadow-blue-900/50'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800'
                 }`}
               >

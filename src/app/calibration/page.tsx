@@ -67,9 +67,9 @@ function CalibrationContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-[#1a1a2e] flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-[#211d17] flex items-center justify-center">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="w-8 h-8 border-2 border-[#8d0b0b] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm text-gray-500 dark:text-gray-400">Building your first run…</p>
         </div>
       </div>
@@ -78,12 +78,12 @@ function CalibrationContent() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-[#1a1a2e] flex items-center justify-center px-4">
+      <div className="min-h-screen bg-gray-50 dark:bg-[#211d17] flex items-center justify-center px-4">
         <div className="max-w-sm w-full text-center space-y-4">
           <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>
           <button
             onClick={() => { setError(''); setLoading(true); }}
-            className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700"
+            className="px-4 py-2 bg-[#8d0b0b] text-white text-sm rounded-lg hover:bg-[#6b0808]"
           >
             Try again
           </button>
@@ -100,7 +100,7 @@ function CalibrationContent() {
       : `${prescription.distanceMiles} mile${prescription.distanceMiles !== 1 ? 's' : ''}`;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#1a1a2e]">
+    <div className="min-h-screen bg-gray-50 dark:bg-[#211d17]">
       <nav className="flex items-center justify-between px-6 md:px-10 py-5">
         <span className="text-xl font-bold text-black dark:text-white tracking-tight">Tvara</span>
         <ThemeToggle />
@@ -108,7 +108,7 @@ function CalibrationContent() {
 
       <div className="max-w-lg mx-auto px-4 py-8 space-y-6">
         <div>
-          <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide mb-1">
+          <p className="text-xs font-semibold text-[#8d0b0b] dark:text-[#c04040] uppercase tracking-wide mb-1">
             Step 1 of 2
           </p>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Your calibration run</h1>
@@ -119,8 +119,8 @@ function CalibrationContent() {
 
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
           {/* Distance header */}
-          <div className="bg-blue-600 px-6 py-4">
-            <p className="text-blue-100 text-xs font-semibold uppercase tracking-wide mb-0.5">Distance</p>
+          <div className="bg-[#8d0b0b] px-6 py-4">
+            <p className="text-[#8d0b0b]/10 text-xs font-semibold uppercase tracking-wide mb-0.5">Distance</p>
             <p className="text-white text-2xl font-bold">{distanceLabel}</p>
             <p className="text-blue-200 text-xs mt-0.5">Easy effort · conversational pace</p>
           </div>
@@ -154,7 +154,7 @@ function CalibrationContent() {
         <div className="space-y-3">
           <Link
             href={`/log?calibration=true&distance=${prescription.distanceMiles}`}
-            className="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-lg transition-colors"
+            className="block w-full text-center bg-[#8d0b0b] hover:bg-[#6b0808] text-white font-medium py-3 rounded-lg transition-colors"
           >
             Log this run →
           </Link>
