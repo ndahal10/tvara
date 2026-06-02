@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import ContactForm from '@/components/ContactForm';
 
 export default function LandingPage() {
   return (
@@ -25,17 +24,17 @@ export default function LandingPage() {
               LOGIN
             </Link>
             <Link
+              href="/about"
+              className="hidden md:inline-block text-white text-sm font-medium tracking-wider border border-white/40 px-5 py-2 hover:bg-white/10 transition-colors"
+            >
+              ABOUT
+            </Link>
+            <Link
               href="/login?mode=signup"
               className="bg-white text-black text-sm font-semibold tracking-wider px-4 md:px-5 py-2 hover:bg-white/90 transition-colors"
             >
               REQUEST ACCESS
             </Link>
-            <a
-              href="#contact"
-              className="hidden md:inline-block text-white text-sm font-medium tracking-wider border border-white/40 px-5 py-2 hover:bg-white/10 transition-colors"
-            >
-              CONTACT
-            </a>
           </div>
         </nav>
 
@@ -134,32 +133,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── About ────────────────────────────────────────────────────────────── */}
-      <section className="bg-[#F5F0E4] py-24 px-8 md:px-16">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-16 md:gap-24">
-          <div className="flex-shrink-0">
-            <h2 className="font-display text-[#1a0a0a] text-[clamp(48px,7vw,96px)] leading-[0.95] tracking-tight uppercase">
-              WHY<br />TVARA<br />EXISTS
-            </h2>
-          </div>
-
-          <div className="flex-1 flex flex-col justify-center gap-6 text-[#1a0a0a]/70 text-base leading-relaxed max-w-xl">
-            <p>
-              Tvara started with a 10K. No training, no base fitness — just a race entry and the assumption that any app would figure out the rest.
-            </p>
-            <p>
-              They didn&apos;t. Every app started at 2 miles when I couldn&apos;t run one. None of them asked how the run actually felt. They had a plan, and I was expected to fit it.
-            </p>
-            <p>
-              So I built something that works the other way around. Tvara adapts to where you are — not where a generic plan assumes you should be. It asks how you feel. It adjusts. It meets you at mile one and stays with you through the finish line.
-            </p>
-            <p className="text-[#1a0a0a] font-semibold">
-              For beginners finding their first mile. For serious runners who want real insight. One place that grows with you.
-            </p>
-          </div>
-        </div>
-      </section>
-
       {/* ── Community ────────────────────────────────────────────────────────── */}
       <section className="bg-black py-20 px-8 md:px-16">
         <div className="max-w-4xl mx-auto">
@@ -191,24 +164,14 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Contact ──────────────────────────────────────────────────────────── */}
-      <section id="contact" className="flex flex-col md:flex-row min-h-[560px]">
-        <div className="flex-1 bg-[#2200CC] flex items-center justify-center p-16">
-          <h2 className="font-display text-white text-[clamp(56px,8vw,112px)] leading-none uppercase">
-            LET&apos;S<br />CONNECT
-          </h2>
-        </div>
-
-        <div className="flex-1 bg-[#F5F0E4] flex items-center justify-center p-12 md:p-16">
-          <ContactForm />
-        </div>
-      </section>
-
       {/* ── Footer ───────────────────────────────────────────────────────────── */}
       <footer className="bg-black border-t border-white/10 py-8 px-8">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <img src="/logo.png" alt="Tvara" className="h-6 w-auto invert mix-blend-screen opacity-60" />
           <div className="flex items-center gap-6">
+            <a href="mailto:tvara.app@gmail.com" className="text-white/30 hover:text-white/60 text-xs transition-colors">
+              tvara.app@gmail.com
+            </a>
             <Link href="/privacy" className="text-white/30 hover:text-white/60 text-xs transition-colors">
               Privacy
             </Link>

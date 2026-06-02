@@ -73,7 +73,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-white font-semibold text-base uppercase tracking-widest mb-3">7. Contact</h2>
-            <p>Questions about this policy? Reach us through the <Link href="/#contact" className="text-[#2200CC] hover:text-blue-400 transition-colors">contact form</Link> on our website.</p>
+            <p>Questions about this policy? Email us at <a href="mailto:tvara.app@gmail.com" className="text-[#2200CC] hover:text-blue-400 transition-colors">tvara.app@gmail.com</a>.</p>
           </section>
 
         </div>

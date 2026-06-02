@@ -54,7 +54,7 @@ export default function RootLayout({
         <script
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(function(){var t=localStorage.getItem('theme');var d=(!t&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':t||'dark';document.documentElement.setAttribute('data-theme',d);})();`,
+            __html: `(function(){var t=localStorage.getItem('theme');var d=(t==='dark'||t==='light')?t:'light';document.documentElement.setAttribute('data-theme',d);})();`,
           }}
         />
         <ThemeProvider>
