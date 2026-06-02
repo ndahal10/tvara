@@ -99,22 +99,6 @@ All API routes are instrumented via a `withMetrics` HOF that fire-and-forgets a 
 
 ---
 
-## Engineering Decisions
-
-**Why Supabase over Firestore?**
-Postgres gives proper relational queries, row-level security at the database layer, and a migration-based schema — all without managing a separate backend.
-
-**Why validate LLM output with Zod?**
-LLMs are non-deterministic. Without validation, a slightly different response shape would silently break the dashboard. Zod gives a clear contract between the AI layer and the data layer.
-
-**Why regenerate the full plan on every log?**
-Training context accumulates. A single hard run might not change much, but three consecutive hard runs should. Regenerating from the full history window each time keeps the plan genuinely adaptive.
-
-**Why a custom theme system instead of next-themes?**
-Fewer dependencies, full control over the initialization logic (localStorage → OS preference), and direct `data-theme` attribute manipulation that works cleanly with both CSS variables and Tailwind's dark variant.
-
----
-
 ## Running Locally
 
 ```bash
