@@ -14,8 +14,8 @@ export default function LandingPage() {
         <div className="absolute inset-0 bg-black/50" />
 
         {/* Nav */}
-        <nav className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-8 py-6">
-          <img src="/logo.png" alt="Tvara" className="h-10 w-auto invert mix-blend-screen" />
+        <nav className="animate-slide-down absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-8 py-6">
+          <img src="/logo.png" alt="Tvara" className="h-10 w-auto bg-white/90 rounded-sm px-2 py-1" />
           <div className="flex items-center gap-3">
             <Link
               href="/login"
@@ -41,13 +41,13 @@ export default function LandingPage() {
         {/* Hero text + CTA */}
         <div className="relative z-10 h-full flex flex-col justify-center px-12 md:px-20">
           <div className="flex w-full justify-between items-end">
-            <div>
+            <div className="animate-slide-in-left delay-200">
               <h1 className="font-display text-white text-[clamp(80px,14vw,200px)] leading-none tracking-tight">
                 TRAIN
               </h1>
               <p className="text-white/80 text-sm font-bold tracking-[0.4em] uppercase mt-1">Smart</p>
             </div>
-            <div className="text-right">
+            <div className="animate-slide-in-right delay-200 text-right">
               <h1 className="font-display text-white text-[clamp(80px,14vw,200px)] leading-none tracking-tight">
                 RUN
               </h1>
@@ -56,7 +56,7 @@ export default function LandingPage() {
           </div>
 
           {/* Primary CTA */}
-          <div className="flex justify-center mt-10">
+          <div className="animate-fade-up delay-500 flex justify-center mt-10">
             <Link
               href="/login?mode=signup"
               className="bg-white text-black text-sm font-semibold tracking-widest uppercase px-12 py-3 hover:bg-white/90 transition-colors"
@@ -67,7 +67,7 @@ export default function LandingPage() {
         </div>
 
         {/* Tagline */}
-        <p className="absolute bottom-8 right-10 z-10 text-white/75 text-xs font-semibold tracking-[0.2em] uppercase text-right">
+        <p className="animate-fade-in delay-700 absolute bottom-8 right-10 z-10 text-white/75 text-xs font-semibold tracking-[0.2em] uppercase text-right">
           Train Smarter. Race Faster.<br />Built around your body, not a generic plan.
         </p>
       </section>
@@ -167,7 +167,7 @@ export default function LandingPage() {
       {/* ── Footer ───────────────────────────────────────────────────────────── */}
       <footer className="bg-black border-t border-white/10 py-8 px-8">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <img src="/logo.png" alt="Tvara" className="h-6 w-auto invert mix-blend-screen opacity-60" />
+          <img src="/logo.png" alt="Tvara" className="h-5 w-auto opacity-50" />
           <div className="flex items-center gap-6">
             <a href="mailto:tvara.app@gmail.com" className="text-white/30 hover:text-white/60 text-xs transition-colors">
               tvara.app@gmail.com

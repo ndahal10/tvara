@@ -177,7 +177,7 @@ export default function Login() {
       {/* Nav */}
       <nav className="flex items-center justify-between px-8 py-6">
         <Link href="/">
-          <img src="/logo.png" alt="Tvara" className="h-10 w-auto dark:invert dark:mix-blend-screen" />
+          <img src="/logo.png" alt="Tvara" className="h-10 w-auto dark:bg-white/90 dark:rounded-sm dark:px-2 dark:py-1" />
         </Link>
         <div className="flex items-center gap-4">
           <ThemeToggle />

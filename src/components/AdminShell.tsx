@@ -88,7 +88,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         {/* Brand */}
         <div className="px-5 pt-6 pb-5 border-b border-slate-800">
           <div className="flex items-center gap-2.5 mb-0.5">
-            <img src="/logo.png" alt="Tvara" className="h-8 w-auto invert mix-blend-screen" />
+            <img src="/logo.png" alt="Tvara" className="h-8 w-auto bg-white/90 rounded-sm px-1.5 py-1" />
           </div>
           <span className="text-xs font-semibold text-blue-400 uppercase tracking-widest">Admin</span>
         </div>
