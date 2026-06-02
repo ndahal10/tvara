@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import AdminShell from '@/components/AdminShell';
 
@@ -47,31 +47,32 @@ export default function WaitlistPage() {
   const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const fetchEntries = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  useEffect(() => {
+    let cancelled = false;
 
-    const supabase = createClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { setError('Not authenticated'); setLoading(false); return; }
+    async function load() {
+      setLoading(true);
+      setError('');
 
-    const url =
-      tab === 'all'
-        ? '/api/admin/waitlist'
-        : `/api/admin/waitlist?status=${tab}`;
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (cancelled) return;
+      if (!session) { setError('Not authenticated'); setLoading(false); return; }
 
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${session.access_token}` },
-    });
+      const url = tab === 'all' ? '/api/admin/waitlist' : `/api/admin/waitlist?status=${tab}`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${session.access_token}` } });
 
-    if (!res.ok) { setError('Failed to load entries'); setLoading(false); return; }
+      if (cancelled) return;
+      if (!res.ok) { setError('Failed to load entries'); setLoading(false); return; }
 
-    const body = await res.json();
-    setEntries(body.entries ?? []);
-    setLoading(false);
+      const body = await res.json();
+      setEntries(body.entries ?? []);
+      setLoading(false);
+    }
+
+    void load();
+    return () => { cancelled = true; };
   }, [tab]);
-
-  useEffect(() => { fetchEntries(); }, [fetchEntries]);
 
   const handleAction = async (id: string, action: 'approve' | 'reject') => {
     setActionLoading(id + action);

@@ -395,7 +395,7 @@ function LogForm() {
         {rateLimit?.kind === 'daily' && (
           <div className="mb-8 px-5 py-3 border border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-400 text-sm tracking-wide">
             <p className="font-bold mb-0.5 uppercase tracking-wider text-xs">Daily limit reached</p>
-            <p>You've used all 5 plan generations today. Resets at midnight UTC
+            <p>You&apos;ve used all 5 plan generations today. Resets at midnight UTC
               {rateLimit.resetsIn > 0 && ` (in ~${Math.ceil(rateLimit.resetsIn / 3600)}h)`}.
             </p>
           </div>
