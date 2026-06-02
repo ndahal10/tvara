@@ -115,7 +115,6 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Predictive uses pic1 (grayscale) until a clean replacement for pic2 is available */}
             <div className="group bg-[#F5F0E4] hover:bg-[#1a00aa] flex gap-4 p-4 transition-all duration-300 cursor-pointer hover:scale-[1.02] hover:shadow-xl">
               <div className="w-20 h-20 flex-shrink-0 overflow-hidden">
                 <img

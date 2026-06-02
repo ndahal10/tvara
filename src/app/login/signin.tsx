@@ -7,6 +7,12 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import ThemeToggle from '@/components/ThemeToggle';
 
+// 'waitlist'      — name / email / reason form
+// 'create-account'— email pre-filled, just needs password (approved users)
+// 'submitted'     — confirmation after waitlist submission
+// 'signin'        — existing login form
+type AuthMode = 'signin' | 'waitlist' | 'create-account' | 'submitted';
+
 async function getRedirectPath(userId: string): Promise<string> {
   const supabase = createClient();
   const { data } = await supabase.from('profiles').select('id').eq('id', userId).single();
@@ -16,19 +22,28 @@ async function getRedirectPath(userId: string): Promise<string> {
 const inputBase =
   'w-full bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 placeholder-black/25 dark:placeholder-white/20';
 
+const labelBase =
+  'text-black/60 dark:text-white/70 text-xs font-semibold tracking-[0.18em] uppercase block mb-2';
+
 export default function Login() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
 
-  const [mode, setMode] = useState<'signin' | 'signup'>(
-    searchParams.get('mode') === 'signup' ? 'signup' : 'signin'
+  const [mode, setMode] = useState<AuthMode>(
+    searchParams.get('mode') === 'signup' ? 'waitlist' : 'signin'
   );
+
+  // shared
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // waitlist-only
+  const [name, setName] = useState('');
+  const [reason, setReason] = useState('');
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -39,28 +54,28 @@ export default function Login() {
     }
   }, [authLoading, user, router]);
 
-  function switchMode(next: 'signin' | 'signup') {
-    setMode(next);
+  function goToSignIn() {
+    setMode('signin');
     setError('');
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  function goToWaitlist() {
+    setMode('waitlist');
+    setError('');
+  }
+
+  // ── Sign in ────────────────────────────────────────────────────────────────
+
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     const supabase = createClient();
     try {
-      if (mode === 'signin') {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.auth.signUp({ email, password });
-        if (error) throw error;
-      }
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Something went wrong.';
-      setError(formatError(message));
+      setError(formatError(err instanceof Error ? err.message : 'Something went wrong.'));
       setLoading(false);
     }
   };
@@ -79,6 +94,83 @@ export default function Login() {
     }
   };
 
+  // ── Waitlist submit ────────────────────────────────────────────────────────
+
+  const handleWaitlistSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, reason }),
+      });
+
+      const body = await res.json();
+
+      if (res.status === 409 && body.error?.includes('already been approved')) {
+        // Approved user — let them create their account
+        setMode('create-account');
+        setLoading(false);
+        return;
+      }
+
+      if (res.status === 409) {
+        // Already on the waitlist (pending or rejected)
+        setError("You're already on the list — we'll reach out when you're approved.");
+        setLoading(false);
+        return;
+      }
+
+      if (!res.ok) {
+        const msg = body.issues?.[0]?.message ?? body.error ?? 'Something went wrong.';
+        setError(msg);
+        setLoading(false);
+        return;
+      }
+
+      setMode('submitted');
+    } catch {
+      setError('Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ── Create account (approved users) ───────────────────────────────────────
+
+  const handleCreateAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    const supabase = createClient();
+    try {
+      const { error } = await supabase.auth.signUp({ email, password });
+      if (error) throw error;
+    } catch (err: unknown) {
+      setError(formatError(err instanceof Error ? err.message : 'Something went wrong.'));
+      setLoading(false);
+    }
+  };
+
+  // ── Heading copy ───────────────────────────────────────────────────────────
+
+  const heading: Record<AuthMode, React.ReactNode> = {
+    signin: <>WELCOME<br /><span className="text-[#2200CC]">BACK.</span></>,
+    waitlist: <>JOIN<br /><span className="text-[#2200CC]">TVARA.</span></>,
+    'create-account': <>CREATE<br /><span className="text-[#2200CC]">ACCOUNT.</span></>,
+    submitted: <>YOU&apos;RE<br /><span className="text-[#2200CC]">ON THE LIST.</span></>,
+  };
+
+  const subheading: Record<AuthMode, string> = {
+    signin: 'Pick up where you left off.',
+    waitlist: 'Request access — we review every application.',
+    'create-account': 'Your access has been approved. Set your password to finish.',
+    submitted: "We'll review your application and be in touch.",
+  };
+
   return (
     <div className="min-h-screen bg-white dark:bg-black transition-colors duration-300 flex flex-col">
 
@@ -89,12 +181,21 @@ export default function Login() {
         </Link>
         <div className="flex items-center gap-4">
           <ThemeToggle />
-          <button
-            onClick={() => switchMode(mode === 'signin' ? 'signup' : 'signin')}
-            className="text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white text-sm font-medium tracking-wide transition-colors"
-          >
-            {mode === 'signin' ? 'Sign up' : 'Sign in'}
-          </button>
+          {mode === 'signin' ? (
+            <button
+              onClick={goToWaitlist}
+              className="text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white text-sm font-medium tracking-wide transition-colors"
+            >
+              Request access
+            </button>
+          ) : (
+            <button
+              onClick={goToSignIn}
+              className="text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white text-sm font-medium tracking-wide transition-colors"
+            >
+              Sign in
+            </button>
+          )}
         </div>
       </nav>
 
@@ -105,16 +206,10 @@ export default function Login() {
           {/* Heading */}
           <div className="mb-12">
             <h1 className="font-display text-black dark:text-white text-[clamp(48px,8vw,80px)] leading-none uppercase tracking-tight mb-3">
-              {mode === 'signin' ? (
-                <>WELCOME<br /><span className="text-[#2200CC]">BACK.</span></>
-              ) : (
-                <>JOIN<br /><span className="text-[#2200CC]">TVARA.</span></>
-              )}
+              {heading[mode]}
             </h1>
             <p className="text-black/50 dark:text-white/50 text-sm font-medium tracking-wide">
-              {mode === 'signin'
-                ? 'Pick up where you left off.'
-                : "We'll build your plan from scratch."}
+              {subheading[mode]}
             </p>
           </div>
 
@@ -125,99 +220,227 @@ export default function Login() {
             </div>
           )}
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-8">
-            <div>
-              <label className="text-black/60 dark:text-white/70 text-xs font-semibold tracking-[0.18em] uppercase block mb-2">
-                Email
-              </label>
-              <input
-                type="email"
-                required
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); setError(''); }}
-                className={inputBase}
-              />
-            </div>
+          {/* ── Sign in form ── */}
+          {mode === 'signin' && (
+            <>
+              <form onSubmit={handleSignIn} className="space-y-8">
+                <div>
+                  <label className={labelBase}>Email</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                    className={inputBase}
+                  />
+                </div>
 
-            <div>
-              <label className="text-black/60 dark:text-white/70 text-xs font-semibold tracking-[0.18em] uppercase block mb-2">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => { setPassword(e.target.value); setError(''); }}
-                  className={`${inputBase} pr-12`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 text-xs text-black/30 dark:text-white/30 hover:text-black dark:hover:text-white transition-colors tracking-wide uppercase"
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
+                <div>
+                  <label className={labelBase}>Password</label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => { setPassword(e.target.value); setError(''); }}
+                      className={`${inputBase} pr-12`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 text-xs text-black/30 dark:text-white/30 hover:text-black dark:hover:text-white transition-colors tracking-wide uppercase"
+                    >
+                      {showPassword ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
+                  >
+                    {loading ? 'PLEASE WAIT…' : 'SIGN IN'}
+                  </button>
+                </div>
+              </form>
+
+              <div className="flex items-center gap-4 my-8">
+                <div className="flex-1 h-px bg-black/10 dark:bg-white/10" />
+                <span className="text-black/30 dark:text-white/30 text-xs font-semibold tracking-[0.2em] uppercase">or</span>
+                <div className="flex-1 h-px bg-black/10 dark:bg-white/10" />
               </div>
-            </div>
 
-            <div className="pt-2">
               <button
-                type="submit"
+                onClick={handleGoogle}
                 disabled={loading}
-                className="w-full bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
+                className="w-full flex items-center justify-center gap-3 border border-black/15 dark:border-white/15 hover:border-black/30 dark:hover:border-white/30 text-black dark:text-white text-sm font-medium tracking-wide py-3.5 transition-colors duration-200 disabled:opacity-40"
               >
-                {loading ? 'PLEASE WAIT…' : mode === 'signin' ? 'SIGN IN' : 'CREATE ACCOUNT'}
+                <GoogleIcon />
+                Continue with Google
               </button>
-            </div>
-          </form>
 
-          {/* Divider */}
-          <div className="flex items-center gap-4 my-8">
-            <div className="flex-1 h-px bg-black/10 dark:bg-white/10" />
-            <span className="text-black/30 dark:text-white/30 text-xs font-semibold tracking-[0.2em] uppercase">
-              or
-            </span>
-            <div className="flex-1 h-px bg-black/10 dark:bg-white/10" />
-          </div>
-
-          {/* Google */}
-          <button
-            onClick={handleGoogle}
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-3 border border-black/15 dark:border-white/15 hover:border-black/30 dark:hover:border-white/30 text-black dark:text-white text-sm font-medium tracking-wide py-3.5 transition-colors duration-200 disabled:opacity-40"
-          >
-            <GoogleIcon />
-            Continue with Google
-          </button>
-
-          {/* Mode switch */}
-          <p className="mt-8 text-center text-sm text-black/40 dark:text-white/40">
-            {mode === 'signin' ? (
-              <>
+              <p className="mt-8 text-center text-sm text-black/40 dark:text-white/40">
                 Don&apos;t have an account?{' '}
                 <button
-                  onClick={() => switchMode('signup')}
+                  onClick={goToWaitlist}
                   className="text-[#2200CC] hover:text-[#1a00aa] font-semibold transition-colors"
                 >
-                  Sign up
+                  Request access
                 </button>
-              </>
-            ) : (
-              <>
+              </p>
+            </>
+          )}
+
+          {/* ── Waitlist form ── */}
+          {mode === 'waitlist' && (
+            <>
+              <form onSubmit={handleWaitlistSubmit} className="space-y-8">
+                <div>
+                  <label className={labelBase}>Name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Your name"
+                    value={name}
+                    onChange={(e) => { setName(e.target.value); setError(''); }}
+                    className={inputBase}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelBase}>Email</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                    className={inputBase}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelBase}>
+                    Why do you want to join?
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    placeholder="Tell us about your running goals…"
+                    value={reason}
+                    onChange={(e) => { setReason(e.target.value); setError(''); }}
+                    className={`${inputBase} resize-none`}
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
+                  >
+                    {loading ? 'SUBMITTING…' : 'REQUEST ACCESS'}
+                  </button>
+                </div>
+              </form>
+
+              <p className="mt-8 text-center text-sm text-black/40 dark:text-white/40">
                 Already have an account?{' '}
                 <button
-                  onClick={() => switchMode('signin')}
+                  onClick={goToSignIn}
                   className="text-[#2200CC] hover:text-[#1a00aa] font-semibold transition-colors"
                 >
                   Sign in
                 </button>
-              </>
-            )}
-          </p>
+              </p>
+            </>
+          )}
+
+          {/* ── Create account (approved) ── */}
+          {mode === 'create-account' && (
+            <>
+              <form onSubmit={handleCreateAccount} className="space-y-8">
+                <div>
+                  <label className={labelBase}>Email</label>
+                  <input
+                    type="email"
+                    value={email}
+                    disabled
+                    className={`${inputBase} opacity-40 cursor-not-allowed`}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelBase}>Password</label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      placeholder="Choose a password"
+                      value={password}
+                      onChange={(e) => { setPassword(e.target.value); setError(''); }}
+                      className={`${inputBase} pr-12`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 text-xs text-black/30 dark:text-white/30 hover:text-black dark:hover:text-white transition-colors tracking-wide uppercase"
+                    >
+                      {showPassword ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
+                  >
+                    {loading ? 'CREATING…' : 'CREATE ACCOUNT'}
+                  </button>
+                </div>
+              </form>
+
+              <p className="mt-8 text-center text-sm text-black/40 dark:text-white/40">
+                Wrong email?{' '}
+                <button
+                  onClick={goToWaitlist}
+                  className="text-[#2200CC] hover:text-[#1a00aa] font-semibold transition-colors"
+                >
+                  Go back
+                </button>
+              </p>
+            </>
+          )}
+
+          {/* ── Submitted confirmation ── */}
+          {mode === 'submitted' && (
+            <div className="space-y-6">
+              <div className="border border-black/10 dark:border-white/10 px-6 py-8 space-y-3">
+                <p className="text-black/60 dark:text-white/60 text-sm leading-relaxed tracking-wide">
+                  Thanks, <span className="text-black dark:text-white font-semibold">{name}</span>. We received your request and will review it shortly.
+                </p>
+                <p className="text-black/40 dark:text-white/40 text-xs tracking-wide">
+                  We&apos;ll reach out to <span className="text-black/60 dark:text-white/60">{email}</span> when you&apos;re approved.
+                </p>
+              </div>
+
+              <p className="text-center text-sm text-black/40 dark:text-white/40">
+                Already approved?{' '}
+                <button
+                  onClick={goToSignIn}
+                  className="text-[#2200CC] hover:text-[#1a00aa] font-semibold transition-colors"
+                >
+                  Sign in
+                </button>
+              </p>
+            </div>
+          )}
 
         </div>
       </div>
@@ -248,7 +471,7 @@ function formatError(message: string): string {
   if (message.includes('Invalid login credentials') || message.includes('invalid_credentials'))
     return 'Invalid email or password.';
   if (message.includes('User already registered') || message.includes('already been registered'))
-    return 'An account with this email already exists.';
+    return 'An account with this email already exists. Try signing in.';
   if (message.includes('Password should be at least'))
     return 'Password must be at least 6 characters.';
   if (message.includes('Unable to validate email address') || message.includes('invalid email'))

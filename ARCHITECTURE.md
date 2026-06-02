@@ -8,6 +8,7 @@ graph TD
     MW["Next.js Middleware\n(session refresh + CSP)"]
     AppRoutes["App Routes\n(/dashboard, /log, /calibration, /onboarding)"]
     API["API Routes\n(/api/log · /api/predict · /api/calibration-run)"]
+    AdminAPI["Admin API Routes\n(/api/admin/*)"]
     Supabase["Supabase\n(Auth + Postgres)"]
     Anthropic["Anthropic API\n(claude-opus-4-6)"]
     Vercel["Vercel\n(hosting + edge)"]
@@ -15,8 +16,10 @@ graph TD
     Browser -->|"every request"| MW
     MW --> AppRoutes
     MW --> API
+    MW --> AdminAPI
     AppRoutes -->|"Supabase JS client\n(uses RLS session)"| Supabase
     API -->|"service-role admin client\n(bypasses RLS)"| Supabase
+    AdminAPI -->|"service-role admin client\n(bypasses RLS)"| Supabase
     API -->|"structured output\n(Zod schema)"| Anthropic
     Vercel --> MW
 ```
@@ -91,13 +94,60 @@ erDiagram
         text error_message
     }
 
+    waitlist {
+        uuid id PK
+        text name
+        text email
+        text reason
+        text status
+        timestamptz created_at
+        timestamptz approved_at
+    }
+
     auth_users ||--o| profiles : "1-to-1"
     auth_users ||--o{ run_logs : "1-to-many"
     auth_users ||--o{ training_plans : "1-to-many"
     auth_users ||--o{ race_predictions : "1-to-many"
 ```
 
-All user-facing tables have Row Level Security enabled. Users can only read and write their own rows. API routes use the service-role admin client which bypasses RLS.
+All user-facing tables have Row Level Security enabled. Users can only read and write their own rows. API routes use the service-role admin client which bypasses RLS. The `waitlist` table has a public insert policy (anyone can submit) and no user read policy — reads go through the admin API only.
+
+---
+
+## Waitlist & Access Control Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Login as /login (signup mode)
+    participant WaitlistAPI as POST /api/waitlist
+    participant CheckAPI as POST /api/waitlist/check
+    participant AdminUI as /admin/waitlist
+    participant AdminAPI as PATCH /api/admin/waitlist/[id]
+    participant DB as Supabase Postgres
+
+    User->>Login: fills name / email / reason
+    Login->>WaitlistAPI: { name, email, reason }
+    WaitlistAPI->>DB: check for existing email
+    DB-->>WaitlistAPI: not found
+    WaitlistAPI->>DB: INSERT waitlist (status=pending)
+    WaitlistAPI-->>Login: 201 Created
+    Login-->>User: confirmation screen
+
+    Note over AdminUI,AdminAPI: Admin approves
+    AdminUI->>AdminAPI: PATCH { action: "approve" }
+    AdminAPI->>DB: UPDATE status=approved, approved_at=now()
+    DB-->>AdminAPI: ok
+    AdminAPI-->>AdminUI: 200 ok
+
+    Note over User,Login: Approved user returns
+    User->>Login: fills email (already approved)
+    Login->>WaitlistAPI: { name, email, reason }
+    WaitlistAPI->>DB: check — found, status=approved
+    WaitlistAPI-->>Login: 409 "already been approved"
+    Login-->>User: password creation step
+    User->>Login: sets password → signUp()
+```
 
 ---
 
@@ -155,7 +205,7 @@ sequenceDiagram
     API-->>Client: { vdot, predictions, trainingZones, confidence, reasoning }
 ```
 
-**Key design decision:** VDOT math is computed deterministically in `lib/vdot.ts` using the Daniels & Gilbert (1979) formula. Claude is called only for the reasoning narrative and confidence assessment — it does not compute the numbers. This keeps predictions accurate, fast, and cheap (512-token response vs 4096).
+**Key design decision:** VDOT math is computed deterministically in `lib/vdot.ts` using the Daniels & Gilbert (1979) formula. Claude is called only for the reasoning narrative and confidence assessment — it does not compute the numbers. This keeps predictions accurate, fast, and cheap.
 
 ---
 
@@ -191,6 +241,8 @@ sequenceDiagram
 
 Google OAuth uses the redirect flow: `/login` → Supabase OAuth redirect → `/auth/callback` (code exchange) → `/dashboard`.
 
+Admin routes are protected by middleware: `/admin/*` requires `user.app_metadata.is_admin === true`, otherwise redirected to `/admin/login`.
+
 ---
 
 ## VDOT Formula Reference
@@ -224,9 +276,6 @@ Every API route is wrapped by `withMetrics()`, a higher-order function that fire
 route · method · status_code · response_time · timestamp · error_message
 ```
 
-The `/admin` dashboard queries this table for:
-- Live request log (last N requests)
+The `/admin/metrics` page queries this table for:
 - Hourly average response time (last 24h)
 - Hourly error rate (last 24h)
-
-Access is restricted to a hardcoded admin email list verified server-side.

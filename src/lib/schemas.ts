@@ -54,7 +54,7 @@ export type CalibrationPrescription = z.infer<typeof CalibrationPrescriptionSche
 //
 // Collected during onboarding and used to personalise AI-generated plans.
 //
-// name: display name only — not used for auth (that's Firebase Auth's job).
+// name: display name only — not used for auth (that's Supabase Auth's job).
 //
 // age: int in [13, 100]. Minimum 13 aligns with standard digital service age
 //   requirements; 100 is a generous cap that prevents typo inputs like 1000.
