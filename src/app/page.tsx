@@ -15,7 +15,7 @@ export default function LandingPage() {
 
         {/* Nav */}
         <nav className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-8 py-6">
-          <span className="text-white text-xl font-bold tracking-widest uppercase">PaceWise</span>
+          <span className="text-white text-xl font-bold tracking-widest uppercase">Tvara</span>
           <div className="flex items-center gap-3">
             <Link
               href="/login"
@@ -69,16 +69,16 @@ export default function LandingPage() {
 
         {/* Tagline */}
         <p className="absolute bottom-8 right-10 z-10 text-white/75 text-xs font-semibold tracking-[0.2em] uppercase text-right">
-          Data-driven training that adapts<br />to your body — not a generic plan.
+          Train Smarter. Race Faster.<br />Built around your body, not a generic plan.
         </p>
       </section>
 
-      {/* ── What can PaceWise do for you ─────────────────────────────────────── */}
+      {/* ── What can Tvara do for you ─────────────────────────────────────── */}
       <section className="bg-[#2200CC] py-24 px-8 md:px-16">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16">
           <div className="flex-1">
             <h2 className="font-display text-white text-[clamp(48px,7vw,96px)] leading-[0.95] tracking-tight uppercase text-balance">
-              WHAT CAN<br />PACEWISE<br />DO FOR YOU
+              WHAT CAN<br />TVARA<br />DO FOR YOU
             </h2>
           </div>
 
@@ -210,7 +210,7 @@ export default function LandingPage() {
       {/* ── Footer ───────────────────────────────────────────────────────────── */}
       <footer className="bg-black border-t border-white/10 py-8 px-8">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <span className="text-white/30 text-xs tracking-widest uppercase">PaceWise</span>
+          <span className="text-white/30 text-xs tracking-widest uppercase">Tvara</span>
           <span className="text-white/20 text-xs">© 2026</span>
         </div>
       </footer>

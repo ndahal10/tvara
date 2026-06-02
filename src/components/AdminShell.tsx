@@ -77,7 +77,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <div className="px-5 pt-6 pb-5 border-b border-slate-800">
           <div className="flex items-center gap-2.5 mb-0.5">
             <RunnerIcon />
-            <span className="text-white font-bold text-base tracking-tight">PaceWise</span>
+            <span className="text-white font-bold text-base tracking-tight">Tvara</span>
           </div>
           <span className="text-xs font-semibold text-blue-400 uppercase tracking-widest pl-8">Admin</span>
         </div>

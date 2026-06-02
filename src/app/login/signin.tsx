@@ -85,7 +85,7 @@ export default function Login() {
       {/* Nav */}
       <nav className="flex items-center justify-between px-8 py-6">
         <Link href="/" className="text-black dark:text-white text-xl font-bold tracking-widest uppercase">
-          PaceWise
+          Tvara
         </Link>
         <div className="flex items-center gap-4">
           <ThemeToggle />
@@ -108,7 +108,7 @@ export default function Login() {
               {mode === 'signin' ? (
                 <>WELCOME<br /><span className="text-[#2200CC]">BACK.</span></>
               ) : (
-                <>JOIN<br /><span className="text-[#2200CC]">PACEWISE.</span></>
+                <>JOIN<br /><span className="text-[#2200CC]">TVARA.</span></>
               )}
             </h1>
             <p className="text-black/50 dark:text-white/50 text-sm font-medium tracking-wide">
@@ -223,7 +223,7 @@ export default function Login() {
       </div>
 
       <footer className="text-center text-xs text-black/20 dark:text-white/20 py-6 tracking-widest uppercase">
-        © {new Date().getFullYear()} PaceWise
+        © {new Date().getFullYear()} Tvara
       </footer>
     </div>
   );

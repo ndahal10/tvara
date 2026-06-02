@@ -47,7 +47,7 @@ export default function AdminLogin() {
       <div className="flex-1 flex items-center justify-center px-4 pb-16">
         <div className="w-full max-w-sm">
           <div className="mb-8 text-center">
-            <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-2">PaceWise</p>
+            <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-2">Tvara</p>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Admin Access</h1>
           </div>
 

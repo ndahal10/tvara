@@ -299,7 +299,7 @@ function DashboardContent() {
       <header className="bg-white dark:bg-[#0f1117] border-b border-black/[0.07] dark:border-white/[0.07] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="text-black dark:text-white text-lg font-bold tracking-widest uppercase">PaceWise</span>
+            <span className="text-black dark:text-white text-lg font-bold tracking-widest uppercase">Tvara</span>
             {profile?.fitnessLevel && (
               <span className="text-[10px] font-bold px-2 py-1 border border-[#2200CC]/30 text-[#2200CC] uppercase tracking-widest">
                 {profile.fitnessLevel}

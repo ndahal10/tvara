@@ -21,8 +21,8 @@ const anton = Anton({
 });
 
 export const metadata: Metadata = {
-  title: "PaceWise",
-  description: "Train smart, run better.",
+  title: "Tvara",
+  description: "Train Smarter. Race Faster.",
 };
 
 export default function RootLayout({

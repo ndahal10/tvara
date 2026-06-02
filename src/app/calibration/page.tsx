@@ -102,7 +102,7 @@ function CalibrationContent() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <nav className="flex items-center justify-between px-6 md:px-10 py-5">
-        <span className="text-xl font-bold text-black dark:text-white tracking-tight">PaceWise</span>
+        <span className="text-xl font-bold text-black dark:text-white tracking-tight">Tvara</span>
         <ThemeToggle />
       </nav>
 

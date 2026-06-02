@@ -1,4 +1,4 @@
-# PaceWise — Architecture
+# Tvara — Architecture
 
 ## System Overview
 

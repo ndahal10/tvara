@@ -164,7 +164,7 @@ function OnboardingForm() {
       {/* Nav */}
       <nav className="flex items-center justify-between px-8 py-6">
         <span className="text-black dark:text-white text-xl font-bold tracking-widest uppercase">
-          PaceWise
+          Tvara
         </span>
         <ThemeToggle />
       </nav>

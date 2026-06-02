@@ -1,4 +1,4 @@
-# PaceWise
+# Tvara
 
 **AI-powered adaptive running coach that generates personalized training plans from your run data.**
 
@@ -6,7 +6,7 @@
 
 ---
 
-## Join PaceWise
+## Join Tvara
 
 **The app is live — no waitlist, no invite needed.**
 
@@ -22,7 +22,7 @@ Your training plan updates every time you log a run. The more data you provide, 
 
 ## What it does
 
-Most running plans are static — they don't know you missed a workout, had a rough week, or just ran a PR. PaceWise is different. After every run you log, it analyzes your full training history and uses the Anthropic API to regenerate a personalized weekly plan that adapts to where you actually are.
+Most running plans are static — they don't know you missed a workout, had a rough week, or just ran a PR. Tvara is different. After every run you log, it analyzes your full training history and uses the Anthropic API to regenerate a personalized weekly plan that adapts to where you actually are.
 
 **Core loop:**
 1. User logs a run (distance, pace, heart rate, notes)

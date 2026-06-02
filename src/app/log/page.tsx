@@ -99,7 +99,7 @@ function Nav({ right }: { right?: React.ReactNode }) {
   return (
     <nav className="flex items-center justify-between px-8 py-6">
       <Link href="/dashboard" className="text-black dark:text-white text-xl font-bold tracking-widest uppercase hover:opacity-70 transition-opacity">
-        PaceWise
+        Tvara
       </Link>
       <div className="flex items-center gap-4">
         {right}
