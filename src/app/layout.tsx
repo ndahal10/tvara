@@ -21,8 +21,26 @@ const anton = Anton({
 });
 
 export const metadata: Metadata = {
-  title: "Tvara",
-  description: "Train Smarter. Race Faster.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  title: {
+    default: 'Tvara — Train Smarter. Race Faster.',
+    template: '%s — Tvara',
+  },
+  description: 'AI-powered adaptive running coach. Personalized training plans built around your data, not a generic template.',
+  openGraph: {
+    title: 'Tvara — Train Smarter. Race Faster.',
+    description: 'AI-powered adaptive running coach. Personalized training plans built around your data, not a generic template.',
+    siteName: 'Tvara',
+    images: [{ url: '/pic3.jpeg', width: 1200, height: 630, alt: 'Tvara' }],
+    locale: 'en_US',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Tvara — Train Smarter. Race Faster.',
+    description: 'AI-powered adaptive running coach.',
+    images: ['/pic3.jpeg'],
+  },
 };
 
 export default function RootLayout({

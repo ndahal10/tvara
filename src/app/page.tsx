@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ContactForm from '@/components/ContactForm';
 
 export default function LandingPage() {
   return (
@@ -27,9 +28,8 @@ export default function LandingPage() {
               href="/login?mode=signup"
               className="bg-white text-black text-sm font-semibold tracking-wider px-4 md:px-5 py-2 hover:bg-white/90 transition-colors"
             >
-              SIGN UP
+              REQUEST ACCESS
             </Link>
-            {/* Hidden on mobile — users can scroll to the contact section */}
             <a
               href="#contact"
               className="hidden md:inline-block text-white text-sm font-medium tracking-wider border border-white/40 px-5 py-2 hover:bg-white/10 transition-colors"
@@ -39,7 +39,7 @@ export default function LandingPage() {
           </div>
         </nav>
 
-        {/* Hero text + CTA grouped and vertically centered */}
+        {/* Hero text + CTA */}
         <div className="relative z-10 h-full flex flex-col justify-center px-12 md:px-20">
           <div className="flex w-full justify-between items-end">
             <div>
@@ -62,7 +62,7 @@ export default function LandingPage() {
               href="/login?mode=signup"
               className="bg-white text-black text-sm font-semibold tracking-widest uppercase px-12 py-3 hover:bg-white/90 transition-colors"
             >
-              GET STARTED
+              REQUEST ACCESS
             </Link>
           </div>
         </div>
@@ -152,10 +152,10 @@ export default function LandingPage() {
               JOIN THE COMMUNITY
             </h2>
             <Link
-              href="/login"
+              href="/login?mode=signup"
               className="inline-block bg-[#2200CC] text-white text-sm font-semibold tracking-widest uppercase px-10 py-3 hover:bg-[#1a00aa] transition-colors"
             >
-              GET STARTED
+              REQUEST ACCESS
             </Link>
           </div>
           <p className="text-white/50 text-xs font-semibold tracking-[0.2em] uppercase text-left md:text-right">
@@ -169,40 +169,12 @@ export default function LandingPage() {
       <section id="contact" className="flex flex-col md:flex-row min-h-[560px]">
         <div className="flex-1 bg-[#2200CC] flex items-center justify-center p-16">
           <h2 className="font-display text-white text-[clamp(56px,8vw,112px)] leading-none uppercase">
-            LET'S<br />CONNECT
+            LET&apos;S<br />CONNECT
           </h2>
         </div>
 
         <div className="flex-1 bg-[#F5F0E4] flex items-center justify-center p-12 md:p-16">
-          <form className="w-full max-w-md space-y-5">
-            <div>
-              <label className="block text-[#1a0a0a] text-sm font-semibold mb-2">Name</label>
-              <input
-                type="text"
-                className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#2200CC] transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-[#1a0a0a] text-sm font-semibold mb-2">Email</label>
-              <input
-                type="email"
-                className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#2200CC] transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-[#1a0a0a] text-sm font-semibold mb-2">Message</label>
-              <textarea
-                rows={4}
-                className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#2200CC] transition-colors resize-none"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full bg-[#2D0A0A] text-white py-4 text-sm font-semibold tracking-widest uppercase hover:bg-[#3d1010] transition-colors"
-            >
-              Send
-            </button>
-          </form>
+          <ContactForm />
         </div>
       </section>
 
@@ -210,7 +182,15 @@ export default function LandingPage() {
       <footer className="bg-black border-t border-white/10 py-8 px-8">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <span className="text-white/30 text-xs tracking-widest uppercase">Tvara</span>
-          <span className="text-white/20 text-xs">© 2026</span>
+          <div className="flex items-center gap-6">
+            <Link href="/privacy" className="text-white/30 hover:text-white/60 text-xs transition-colors">
+              Privacy
+            </Link>
+            <Link href="/terms" className="text-white/30 hover:text-white/60 text-xs transition-colors">
+              Terms
+            </Link>
+            <span className="text-white/20 text-xs">© {new Date().getFullYear()}</span>
+          </div>
         </div>
       </footer>
 
