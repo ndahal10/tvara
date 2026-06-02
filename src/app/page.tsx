@@ -1,118 +1,220 @@
 import Link from 'next/link';
-import ThemeToggle from '@/components/ThemeToggle';
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900">
-      {/* Navigation */}
-      <nav className="flex items-center justify-between px-4 md:px-8 py-5 md:py-6 max-w-7xl mx-auto">
-        <div className="text-xl md:text-2xl font-bold text-black dark:text-white">PaceWise</div>
-        <div className="flex items-center gap-3 md:gap-4">
-          <a href="#" className="text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white text-sm md:text-base hidden sm:block">HOME</a>
-          <ThemeToggle />
-          <Link
-            href="/login"
-            className="bg-blue-600 text-white px-4 md:px-6 py-2 rounded-md hover:bg-blue-700 text-sm md:text-base whitespace-nowrap"
-          >
-            GET STARTED
-          </Link>
-        </div>
-      </nav>
+    <div className="bg-black">
 
-      {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 md:px-8 py-10 md:py-16">
-        <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-black dark:text-white mb-10 md:mb-16">
-          TRAIN SMART. <span className="text-blue-600">RUN BETTER.</span>
-        </h1>
+      {/* ── Hero ─────────────────────────────────────────────────────────────── */}
+      <section className="relative h-screen min-h-[600px] overflow-hidden">
+        <img
+          src="/pic3.jpeg"
+          alt="Runner crossing the finish line"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-black/50" />
 
-        <div className="grid md:grid-cols-2 gap-6 md:gap-8 mb-10 md:mb-16">
-          <div className="bg-gray-200 dark:bg-gray-700 h-56 sm:h-72 md:h-96">
-            <img src="/pic1.jpeg" alt="Runner" className="w-full h-full object-cover" />
+        {/* Nav */}
+        <nav className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-8 py-6">
+          <span className="text-white text-xl font-bold tracking-widest uppercase">PaceWise</span>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/login"
+              className="text-white text-sm font-medium tracking-wider border border-white/40 px-4 md:px-5 py-2 hover:bg-white/10 transition-colors"
+            >
+              LOGIN
+            </Link>
+            <Link
+              href="/login?mode=signup"
+              className="bg-white text-black text-sm font-semibold tracking-wider px-4 md:px-5 py-2 hover:bg-white/90 transition-colors"
+            >
+              SIGN UP
+            </Link>
+            {/* Hidden on mobile — users can scroll to the contact section */}
+            <a
+              href="#contact"
+              className="hidden md:inline-block text-white text-sm font-medium tracking-wider border border-white/40 px-5 py-2 hover:bg-white/10 transition-colors"
+            >
+              CONTACT
+            </a>
           </div>
-          <div className="flex flex-col justify-center">
-            <h2 className="text-2xl md:text-3xl font-bold text-black dark:text-white mb-4">FOR THE COMMITTED</h2>
-            <p className="text-gray-600 dark:text-gray-300">
-              Data-driven running training web app that adapts to your body, not a generic plan.
-            </p>
+        </nav>
+
+        {/* Hero text + CTA grouped and vertically centered */}
+        <div className="relative z-10 h-full flex flex-col justify-center px-12 md:px-20">
+          <div className="flex w-full justify-between items-end">
+            <div>
+              <h1 className="font-display text-white text-[clamp(80px,14vw,200px)] leading-none tracking-tight">
+                TRAIN
+              </h1>
+              <p className="text-white/80 text-sm font-bold tracking-[0.4em] uppercase mt-1">Smart</p>
+            </div>
+            <div className="text-right">
+              <h1 className="font-display text-white text-[clamp(80px,14vw,200px)] leading-none tracking-tight">
+                RUN
+              </h1>
+              <p className="text-white/80 text-sm font-bold tracking-[0.4em] uppercase mt-1">Better</p>
+            </div>
+          </div>
+
+          {/* Primary CTA */}
+          <div className="flex justify-center mt-10">
+            <Link
+              href="/login?mode=signup"
+              className="bg-white text-black text-sm font-semibold tracking-widest uppercase px-12 py-3 hover:bg-white/90 transition-colors"
+            >
+              GET STARTED
+            </Link>
+          </div>
+        </div>
+
+        {/* Tagline */}
+        <p className="absolute bottom-8 right-10 z-10 text-white/75 text-xs font-semibold tracking-[0.2em] uppercase text-right">
+          Data-driven training that adapts<br />to your body — not a generic plan.
+        </p>
+      </section>
+
+      {/* ── What can PaceWise do for you ─────────────────────────────────────── */}
+      <section className="bg-[#2200CC] py-24 px-8 md:px-16">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16">
+          <div className="flex-1">
+            <h2 className="font-display text-white text-[clamp(48px,7vw,96px)] leading-[0.95] tracking-tight uppercase text-balance">
+              WHAT CAN<br />PACEWISE<br />DO FOR YOU
+            </h2>
+          </div>
+
+          <div className="flex-1 space-y-4 w-full">
+            <div className="group bg-[#F5F0E4] hover:bg-[#1a00aa] flex gap-4 p-4 transition-all duration-300 cursor-pointer hover:scale-[1.02] hover:shadow-xl">
+              <div className="w-20 h-20 flex-shrink-0 overflow-hidden">
+                <img
+                  src="/pic1.jpeg"
+                  alt="Runners in motion"
+                  className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-300"
+                />
+              </div>
+              <div>
+                <h3 className="font-bold text-[#1a0a0a] group-hover:text-white text-base mb-1 uppercase tracking-wide transition-colors duration-300">Adaptive</h3>
+                <p className="text-sm text-gray-700 group-hover:text-white/80 leading-snug text-pretty transition-colors duration-300">
+                  Personalized weekly guidance that evolves as your fitness&nbsp;changes.
+                </p>
+              </div>
+            </div>
+
+            <div className="group bg-[#F5F0E4] hover:bg-[#1a00aa] flex gap-4 p-4 transition-all duration-300 cursor-pointer hover:scale-[1.02] hover:shadow-xl">
+              <div className="w-20 h-20 flex-shrink-0 overflow-hidden">
+                <img
+                  src="/pic3.jpeg"
+                  alt="Race finish line"
+                  className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-300"
+                />
+              </div>
+              <div>
+                <h3 className="font-bold text-[#1a0a0a] group-hover:text-white text-base mb-1 uppercase tracking-wide transition-colors duration-300">Sustainable</h3>
+                <p className="text-sm text-gray-700 group-hover:text-white/80 leading-snug text-pretty transition-colors duration-300">
+                  Build endurance safely, reduce injury risk, and train smarter over&nbsp;time.
+                </p>
+              </div>
+            </div>
+
+            {/* Predictive uses pic1 (grayscale) until a clean replacement for pic2 is available */}
+            <div className="group bg-[#F5F0E4] hover:bg-[#1a00aa] flex gap-4 p-4 transition-all duration-300 cursor-pointer hover:scale-[1.02] hover:shadow-xl">
+              <div className="w-20 h-20 flex-shrink-0 overflow-hidden">
+                <img
+                  src="/pic1.jpeg"
+                  alt="Training data"
+                  className="w-full h-full object-cover object-bottom grayscale group-hover:grayscale-0 transition-all duration-300"
+                />
+              </div>
+              <div>
+                <h3 className="font-bold text-[#1a0a0a] group-hover:text-white text-base mb-1 uppercase tracking-wide transition-colors duration-300">Predictive</h3>
+                <p className="text-sm text-gray-700 group-hover:text-white/80 leading-snug text-pretty transition-colors duration-300">
+                  VDOT race predictions and training zones built from your actual&nbsp;runs.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="max-w-7xl mx-auto px-4 md:px-8 py-10 md:py-16">
-        <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8">
-          <div className="border-t-2 border-black dark:border-white pt-6">
-            <h3 className="text-xl md:text-2xl font-bold text-black dark:text-white mb-4">ADAPTIVE</h3>
-            <p className="text-gray-600 dark:text-gray-300 text-sm">
-              By analyzing heart rate, pace, cadence, and training history from your runs,
-              we generate personalized weekly guidance that evolves as your fitness changes.
-            </p>
-          </div>
-
-          <div className="border-t-2 border-black dark:border-white pt-6">
-            <h3 className="text-xl md:text-2xl font-bold text-black dark:text-white mb-4">SAFER, SUSTAINABLE</h3>
-            <p className="text-gray-600 dark:text-gray-300 text-sm">
-              Instead of forcing everyone into the same starting mileage, we meet you where you are
-              — helping you build endurance safely, reduce injury risk, and train smarter over time.
-            </p>
-          </div>
-
-          <div className="bg-gray-200 dark:bg-gray-700 h-56 sm:col-span-2 md:col-span-1">
-            <img src="/pic3.jpeg" alt="Race" className="w-full h-full object-cover" />
+      {/* ── Community ────────────────────────────────────────────────────────── */}
+      <section className="bg-black py-20 px-8 md:px-16">
+        <div className="max-w-4xl mx-auto">
+          <div className="aspect-square rounded-full overflow-hidden">
+            <img
+              src="/pic1.jpeg"
+              alt="Runners in the community"
+              className="w-full h-full object-cover grayscale"
+            />
           </div>
         </div>
-      </section>
 
-      {/* Community Section */}
-      <section className="max-w-7xl mx-auto px-4 md:px-8 py-10 md:py-16">
-        <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-black dark:text-white mb-8 md:mb-12">
-          JOIN THE <span className="text-blue-600">COMMUNITY</span>
-        </h2>
-
-        <div className="grid md:grid-cols-2 gap-6 md:gap-8">
+        <div className="max-w-7xl mx-auto mt-12 flex flex-col md:flex-row items-start md:items-end justify-between gap-8">
           <div>
-            <h3 className="text-xl md:text-2xl font-bold text-black dark:text-white mb-6 md:mb-8">DISCOVER YOUR POTENTIAL</h3>
-            <div className="space-y-4 md:space-y-6">
-              <div className="border-t border-gray-300 dark:border-gray-600 pt-4">
-                <p className="font-semibold text-sm md:text-base text-black dark:text-white">MEET YOUR STARTING POINT 💪</p>
-              </div>
-              <div className="border-t border-gray-300 dark:border-gray-600 pt-4">
-                <p className="font-semibold text-sm md:text-base text-black dark:text-white">PROGRESSION WITHOUT GUESSWORK</p>
-              </div>
-              <div className="border-t border-gray-300 dark:border-gray-600 pt-4">
-                <p className="font-semibold text-sm md:text-base text-black dark:text-white">ADAPTIVE WEEKLY RECOMMENDATIONS</p>
-              </div>
-            </div>
+            <h2 className="font-display text-white text-[clamp(36px,6vw,80px)] leading-none uppercase whitespace-nowrap mb-6">
+              JOIN THE COMMUNITY
+            </h2>
+            <Link
+              href="/login"
+              className="inline-block bg-[#2200CC] text-white text-sm font-semibold tracking-widest uppercase px-10 py-3 hover:bg-[#1a00aa] transition-colors"
+            >
+              GET STARTED
+            </Link>
           </div>
-
-          <div className="relative bg-red-900 h-72 md:h-96 overflow-hidden">
-            <img src="/pic2.jpeg" alt="Track" className="w-full h-full object-cover" />
-            <div className="absolute bottom-0 w-full text-white text-center py-4 text-xl md:text-2xl font-semibold bg-gradient-to-t from-black/40 to-transparent">
-              You got this.
-            </div>
-          </div>
+          <p className="text-white/50 text-xs font-semibold tracking-[0.2em] uppercase text-left md:text-right">
+            Discover your potential&nbsp;/ Meet your starting&nbsp;point<br />
+            Progression without&nbsp;guesswork
+          </p>
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section className="bg-blue-600 py-16 md:py-24">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 text-center">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-black mb-6 md:mb-8">
-            JOIN PACEWISE TODAY
+      {/* ── Contact ──────────────────────────────────────────────────────────── */}
+      <section id="contact" className="flex flex-col md:flex-row min-h-[560px]">
+        <div className="flex-1 bg-[#2200CC] flex items-center justify-center p-16">
+          <h2 className="font-display text-white text-[clamp(56px,8vw,112px)] leading-none uppercase">
+            LET'S<br />CONNECT
           </h2>
-          <Link
-            href="/login"
-            className="bg-white text-black px-8 py-3 rounded-md font-semibold hover:bg-gray-100 inline-block"
-          >
-            GET STARTED
-          </Link>
+        </div>
+
+        <div className="flex-1 bg-[#F5F0E4] flex items-center justify-center p-12 md:p-16">
+          <form className="w-full max-w-md space-y-5">
+            <div>
+              <label className="block text-[#1a0a0a] text-sm font-semibold mb-2">Name</label>
+              <input
+                type="text"
+                className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#2200CC] transition-colors"
+              />
+            </div>
+            <div>
+              <label className="block text-[#1a0a0a] text-sm font-semibold mb-2">Email</label>
+              <input
+                type="email"
+                className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#2200CC] transition-colors"
+              />
+            </div>
+            <div>
+              <label className="block text-[#1a0a0a] text-sm font-semibold mb-2">Message</label>
+              <textarea
+                rows={4}
+                className="w-full bg-white border border-[#d4cfc6] px-4 py-3 text-[#1a0a0a] text-sm focus:outline-none focus:border-[#2200CC] transition-colors resize-none"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full bg-[#2D0A0A] text-white py-4 text-sm font-semibold tracking-widest uppercase hover:bg-[#3d1010] transition-colors"
+            >
+              Send
+            </button>
+          </form>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-gray-900 text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 text-center" />
+      {/* ── Footer ───────────────────────────────────────────────────────────── */}
+      <footer className="bg-black border-t border-white/10 py-8 px-8">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <span className="text-white/30 text-xs tracking-widest uppercase">PaceWise</span>
+          <span className="text-white/20 text-xs">© 2026</span>
+        </div>
       </footer>
+
     </div>
   );
 }

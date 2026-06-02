@@ -8,15 +8,7 @@ import { UserProfileSchema } from '@/lib/schemas';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ThemeToggle from '@/components/ThemeToggle';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function inputClass(error?: string) {
-  const base =
-    'w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500';
-  if (error)
-    return `${base} border-red-400 bg-red-50 dark:bg-red-900/20 dark:border-red-700`;
-  return `${base} border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700`;
-}
+// ─── Field wrapper ────────────────────────────────────────────────────────────
 
 function Field({
   label,
@@ -31,12 +23,46 @@ function Field({
 }) {
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-1">
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">{label}</label>
-        {hint && <span className="text-xs text-gray-400 dark:text-gray-500">{hint}</span>}
+      <div className="flex items-baseline justify-between mb-2">
+        <label className="text-black/60 dark:text-white/70 text-xs font-semibold tracking-[0.18em] uppercase">
+          {label}
+        </label>
+        {hint && (
+          <span className="text-black/30 dark:text-white/30 text-xs tracking-wide">{hint}</span>
+        )}
       </div>
       {children}
-      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {error && (
+        <p className="mt-1.5 text-xs text-red-500 dark:text-red-400 tracking-wide">{error}</p>
+      )}
+    </div>
+  );
+}
+
+const inputBase =
+  'w-full bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] dark:focus:border-[#2200CC] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 placeholder-black/25 dark:placeholder-white/20';
+
+const selectBase =
+  'w-full bg-white dark:bg-black border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 appearance-none cursor-pointer';
+
+function inputClass(error?: string) {
+  return error ? `${inputBase} !border-b-red-400` : inputBase;
+}
+
+function selectClass(error?: string) {
+  return error ? `${selectBase} !border-b-red-400` : selectBase;
+}
+
+// ─── Section label ────────────────────────────────────────────────────────────
+
+function SectionLabel({ number, title }: { number: string; title: string }) {
+  return (
+    <div className="flex items-center gap-4 py-2">
+      <span className="text-[#2200CC] text-xs font-bold tracking-[0.3em]">{number}</span>
+      <span className="flex-1 h-px bg-black/10 dark:bg-white/10" />
+      <span className="text-black/40 dark:text-white/40 text-xs font-semibold tracking-[0.25em] uppercase">
+        {title}
+      </span>
     </div>
   );
 }
@@ -133,40 +159,45 @@ function OnboardingForm() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-white dark:bg-black transition-colors duration-300">
+
       {/* Nav */}
-      <nav className="flex items-center justify-between px-6 md:px-10 py-5">
-        <span className="text-xl font-bold text-black dark:text-white tracking-tight">PaceWise</span>
+      <nav className="flex items-center justify-between px-8 py-6">
+        <span className="text-black dark:text-white text-xl font-bold tracking-widest uppercase">
+          PaceWise
+        </span>
         <ThemeToggle />
       </nav>
 
-      <div className="max-w-lg mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-1">Set up your profile</h1>
-          <p className="text-gray-500 dark:text-gray-400 text-sm">
-            This helps Claude personalise your training plan.
+      <div className="max-w-2xl mx-auto px-8 pb-24">
+
+        {/* Header */}
+        <div className="mb-14">
+          <h1 className="font-display text-black dark:text-white text-[clamp(56px,10vw,96px)] leading-none uppercase tracking-tight mb-4">
+            BUILD YOUR<br />
+            <span className="text-[#2200CC]">PLAN.</span>
+          </h1>
+          <p className="text-black/50 dark:text-white/50 text-sm font-medium tracking-wide max-w-sm text-pretty">
+            We build your training around your body and your goals —&nbsp;not a generic template.
           </p>
         </div>
 
+        {/* Error banner */}
         {error && (
-          <div className="mb-6 px-4 py-3 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm rounded-lg">
+          <div className="mb-8 px-5 py-3 border border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400 text-sm tracking-wide">
             {error}
           </div>
         )}
 
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-5 bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700"
-        >
-          {/* ── Personal ──────────────────────────────────────────────────── */}
-          <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide">
-            About you
-          </p>
+        <form onSubmit={handleSubmit} className="space-y-10">
 
-          <Field label="Name" error={fieldErrors.name}>
+          {/* ── 01 About you ─────────────────────────────────────────────── */}
+          <SectionLabel number="01" title="About you" />
+
+          <Field label="What do we call you?" error={fieldErrors.name}>
             <input
               type="text"
-              placeholder="Alex"
+              placeholder="Your name"
               required
               value={form.name}
               onChange={(e) => setField('name', e.target.value)}
@@ -174,7 +205,7 @@ function OnboardingForm() {
             />
           </Field>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-8">
             <Field label="Age" error={fieldErrors.age}>
               <input
                 type="number"
@@ -188,7 +219,7 @@ function OnboardingForm() {
               />
             </Field>
 
-            <Field label="Weight (lbs)" error={fieldErrors.weightLbs}>
+            <Field label="Weight" hint="lbs" error={fieldErrors.weightLbs}>
               <input
                 type="number"
                 step="0.1"
@@ -207,42 +238,36 @@ function OnboardingForm() {
               required
               value={form.gender}
               onChange={(e) => setField('gender', e.target.value)}
-              className={inputClass(fieldErrors.gender)}
+              className={selectClass(fieldErrors.gender)}
             >
-              <option value="">Select…</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-              <option value="non_binary">Non-binary</option>
-              <option value="prefer_not_to_say">Prefer not to say</option>
+              <option value="" className="bg-white dark:bg-black">Select…</option>
+              <option value="male" className="bg-white dark:bg-black">Male</option>
+              <option value="female" className="bg-white dark:bg-black">Female</option>
+              <option value="non_binary" className="bg-white dark:bg-black">Non-binary</option>
+              <option value="prefer_not_to_say" className="bg-white dark:bg-black">Prefer not to say</option>
             </select>
           </Field>
 
-          {/* ── Running ───────────────────────────────────────────────────── */}
-          <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide pt-2">
-            Your running
-          </p>
+          {/* ── 02 Your running ──────────────────────────────────────────── */}
+          <SectionLabel number="02" title="Your running" />
 
-          <Field label="Fitness level" error={fieldErrors.fitnessLevel}>
+          <Field label="Where are you right now?" error={fieldErrors.fitnessLevel}>
             <select
               required
               value={form.fitnessLevel}
               onChange={(e) => setField('fitnessLevel', e.target.value)}
-              className={inputClass(fieldErrors.fitnessLevel)}
+              className={selectClass(fieldErrors.fitnessLevel)}
             >
-              <option value="">Select…</option>
-              <option value="beginner">Beginner — new to running or returning after a break</option>
-              <option value="intermediate">Intermediate — running consistently for 6+ months</option>
-              <option value="advanced">Advanced — regular racing, structured training</option>
-              <option value="elite">Elite — competitive, high mileage</option>
+              <option value="" className="bg-white dark:bg-black">Select your level…</option>
+              <option value="beginner" className="bg-white dark:bg-black">Beginner — new or returning after a break</option>
+              <option value="intermediate" className="bg-white dark:bg-black">Intermediate — running consistently 6+ months</option>
+              <option value="advanced" className="bg-white dark:bg-black">Advanced — regular racing, structured training</option>
+              <option value="elite" className="bg-white dark:bg-black">Elite — competitive, high mileage</option>
             </select>
           </Field>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Field
-              label="Weekly mileage"
-              hint="Current average"
-              error={fieldErrors.weeklyMileageMiles}
-            >
+          <div className="grid grid-cols-2 gap-8">
+            <Field label="Weekly mileage" hint="Current avg." error={fieldErrors.weeklyMileageMiles}>
               <input
                 type="number"
                 step="0.5"
@@ -256,11 +281,7 @@ function OnboardingForm() {
               />
             </Field>
 
-            <Field
-              label="Days available"
-              hint="Per week"
-              error={fieldErrors.availabilityDays}
-            >
+            <Field label="Days available" hint="Per week" error={fieldErrors.availabilityDays}>
               <input
                 type="number"
                 min="1"
@@ -274,42 +295,48 @@ function OnboardingForm() {
             </Field>
           </div>
 
+          {/* ── 03 Your goals ────────────────────────────────────────────── */}
+          <SectionLabel number="03" title="Your goals" />
+
           <Field label="Race goal" hint="Optional" error={fieldErrors.raceGoalDistance}>
             <select
               value={form.raceGoalDistance}
               onChange={(e) => setField('raceGoalDistance', e.target.value)}
-              className={inputClass(fieldErrors.raceGoalDistance)}
+              className={selectClass(fieldErrors.raceGoalDistance)}
             >
-              <option value="none">No specific race goal</option>
-              <option value="5k">5K</option>
-              <option value="10k">10K</option>
-              <option value="half_marathon">Half marathon</option>
-              <option value="marathon">Marathon</option>
-              <option value="ultra">Ultra</option>
+              <option value="none" className="bg-white dark:bg-black">No specific race goal</option>
+              <option value="5k" className="bg-white dark:bg-black">5K</option>
+              <option value="10k" className="bg-white dark:bg-black">10K</option>
+              <option value="half_marathon" className="bg-white dark:bg-black">Half marathon</option>
+              <option value="marathon" className="bg-white dark:bg-black">Marathon</option>
+              <option value="ultra" className="bg-white dark:bg-black">Ultra</option>
             </select>
           </Field>
 
-          <Field
-            label="Injury history"
-            hint="Optional"
-            error={fieldErrors.injuryHistory}
-          >
+          <Field label="Injury history" hint="Optional" error={fieldErrors.injuryHistory}>
             <textarea
               rows={3}
               placeholder="e.g. stress fracture in left tibia (2024), occasional IT band tightness"
               value={form.injuryHistory}
               onChange={(e) => setField('injuryHistory', e.target.value)}
-              className={inputClass(fieldErrors.injuryHistory)}
+              className={`${inputClass(fieldErrors.injuryHistory)} resize-none`}
             />
           </Field>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50"
-          >
-            {submitting ? 'Saving…' : 'Save profile'}
-          </button>
+          {/* Submit */}
+          <div className="pt-4">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200"
+            >
+              {submitting ? 'SAVING…' : "LET'S RUN"}
+            </button>
+            <p className="text-black/25 dark:text-white/20 text-xs tracking-[0.15em] text-center mt-4 uppercase">
+              Your data is used only to personalise your training
+            </p>
+          </div>
+
         </form>
       </div>
     </div>

@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ThemeToggle from '@/components/ThemeToggle';
 import type { TrainingPlan, UserProfile, RunLog } from '@/lib/schemas';
@@ -38,36 +39,41 @@ type StoredPrediction = {
   createdAt: string;
 };
 
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const DAY_NAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+const TYPE_COLOR: Record<string, string> = {
+  easy:          'text-emerald-500',
+  tempo:         'text-orange-500',
+  long:          'text-blue-500',
+  interval:      'text-violet-500',
+  rest:          'text-black/30 dark:text-white/30',
+  'cross-train': 'text-teal-500',
+};
+
+const TYPE_BG: Record<string, string> = {
+  easy:          'bg-emerald-500',
+  tempo:         'bg-orange-500',
+  long:          'bg-blue-500',
+  interval:      'bg-violet-500',
+  rest:          'bg-black/10 dark:bg-white/10',
+  'cross-train': 'bg-teal-500',
+};
+
+const ZONE_COLOR: Record<string, string> = {
+  easy:       'bg-emerald-500',
+  marathon:   'bg-blue-500',
+  threshold:  'bg-orange-500',
+  interval:   'bg-violet-500',
+  repetition: 'bg-rose-500',
+};
+
 // ─── Utilities ────────────────────────────────────────────────────────────────
 
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-function parseReasoning(text: string): string[] | null {
-  const lines = text.split('\n').map(l => l.replace(/^[•\-]\s*/, '').trim()).filter(Boolean);
-  return lines.length > 1 ? lines : null;
-}
-
-const TYPE_BADGE: Record<string, string> = {
-  easy:          'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
-  tempo:         'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400',
-  long:          'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400',
-  interval:      'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400',
-  rest:          'bg-gray-100 text-gray-400 dark:bg-gray-700 dark:text-gray-500',
-  'cross-train': 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-400',
-};
-
-const TYPE_DOT: Record<string, string> = {
-  easy:          'bg-emerald-400',
-  tempo:         'bg-orange-400',
-  long:          'bg-blue-400',
-  interval:      'bg-violet-400',
-  rest:          'bg-gray-300 dark:bg-gray-600',
-  'cross-train': 'bg-teal-400',
-};
-
-function formatPace(minsPerMile: number) {
-  const m = Math.floor(minsPerMile);
-  const s = Math.round((minsPerMile - m) * 60);
+function formatPace(v: number) {
+  const m = Math.floor(v);
+  const s = Math.round((v - m) * 60);
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
@@ -76,16 +82,21 @@ function shortDate(iso: string) {
   return `${parseInt(m)}/${parseInt(d)}`;
 }
 
-// ─── Supabase row → domain type mappers ───────────────────────────────────────
+function parseReasoning(text: string): string[] | null {
+  const lines = text.split('\n').map(l => l.replace(/^[•\-]\s*/, '').trim()).filter(Boolean);
+  return lines.length > 1 ? lines : null;
+}
+
+// Monday=1 … Sunday=7
+const todayDow = (() => { const d = new Date().getDay(); return d === 0 ? 7 : d; })();
+
+// ─── Mappers ──────────────────────────────────────────────────────────────────
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapProfile(row: any): UserProfile {
   return {
-    name: row.name,
-    age: row.age,
-    gender: row.gender,
-    weightLbs: row.weight_lbs,
-    fitnessLevel: row.fitness_level,
+    name: row.name, age: row.age, gender: row.gender,
+    weightLbs: row.weight_lbs, fitnessLevel: row.fitness_level,
     weeklyMileageMiles: row.weekly_mileage_miles,
     injuryHistory: row.injury_history ?? undefined,
     availabilityDays: row.availability_days,
@@ -95,26 +106,21 @@ function mapProfile(row: any): UserProfile {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapRunLog(row: any): RunLog {
   return {
-    date: row.date,
-    distanceMiles: row.distance_miles,
+    date: row.date, distanceMiles: row.distance_miles,
     durationMinutes: row.duration_minutes,
     averagePaceMinsPerMile: row.average_pace_mins_per_mile ?? undefined,
     averageHeartRate: row.average_heart_rate ?? undefined,
     maxHeartRate: row.max_heart_rate ?? undefined,
-    cadence: row.cadence ?? undefined,
-    notes: row.notes ?? undefined,
+    cadence: row.cadence ?? undefined, notes: row.notes ?? undefined,
   };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapPrediction(row: any): StoredPrediction {
   return {
-    vdot: row.vdot,
-    predictions: row.predictions,
-    trainingZones: row.training_zones,
-    confidence: row.confidence,
-    reasoning: row.reasoning,
-    feelingLevel: row.feeling_level,
+    vdot: row.vdot, predictions: row.predictions,
+    trainingZones: row.training_zones, confidence: row.confidence,
+    reasoning: row.reasoning, feelingLevel: row.feeling_level,
     createdAt: row.created_at,
   };
 }
@@ -122,90 +128,86 @@ function mapPrediction(row: any): StoredPrediction {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapPlan(row: any): TrainingPlan {
   return {
-    generatedAt: row.generated_at,
-    promptVersion: row.prompt_version,
-    weeklyPlan: row.weekly_plan,
-    reasoning: row.reasoning,
+    generatedAt: row.generated_at, promptVersion: row.prompt_version,
+    weeklyPlan: row.weekly_plan, reasoning: row.reasoning,
   };
 }
 
-// ─── Subcomponents ─────────────────────────────────────────────────────────────
+// ─── UI primitives ────────────────────────────────────────────────────────────
 
-function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
+function Panel({
+  title, children, action, className = '',
+}: {
+  title: string; children: React.ReactNode; action?: React.ReactNode; className?: string;
+}) {
   return (
-    <section className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6">
-      <h2 className="text-sm font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-5">
-        {title}
-      </h2>
+    <section className={`bg-white dark:bg-[#1a1d27] border border-black/[0.07] dark:border-white/[0.07] p-6 ${className}`}>
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-[10px] font-bold text-black/40 dark:text-white/40 uppercase tracking-[0.25em]">
+          {title}
+        </h2>
+        {action}
+      </div>
       {children}
     </section>
   );
 }
 
-function EmptyChart({ message }: { message: string }) {
+function EmptyState({ heading, sub, cta }: { heading: string; sub: string; cta?: React.ReactNode }) {
   return (
-    <div className="h-40 flex items-center justify-center text-sm text-gray-400 dark:text-gray-500">
-      {message}
+    <div className="py-12 flex flex-col items-center text-center gap-3">
+      <h3 className="font-display text-black dark:text-white text-3xl uppercase leading-none">
+        {heading}
+      </h3>
+      <p className="text-black/40 dark:text-white/40 text-sm max-w-xs text-pretty">{sub}</p>
+      {cta}
     </div>
   );
 }
 
-// ─── Dashboard content ────────────────────────────────────────────────────────
+// ─── Dashboard ────────────────────────────────────────────────────────────────
 
 function DashboardContent() {
   const { user } = useAuth();
+  const { theme } = useTheme();
 
-  const [plan, setPlan]                     = useState<TrainingPlan | null>(null);
-  const [profile, setProfile]               = useState<UserProfile | null>(null);
-  const [logs, setLogs]                     = useState<RunLog[]>([]);
-  const [loading, setLoading]               = useState(true);
-  const [error, setError]                   = useState('');
-
+  const [plan, setPlan]                         = useState<TrainingPlan | null>(null);
+  const [profile, setProfile]                   = useState<UserProfile | null>(null);
+  const [logs, setLogs]                         = useState<RunLog[]>([]);
+  const [loading, setLoading]                   = useState(true);
+  const [error, setError]                       = useState('');
   const [latestPrediction, setLatestPrediction] = useState<StoredPrediction | null>(null);
   const [predictFormOpen, setPredictFormOpen]   = useState(false);
   const [predictLoading, setPredictLoading]     = useState(false);
   const [predictError, setPredictError]         = useState('');
   const [feelingLevel, setFeelingLevel]         = useState(3);
   const [feelingNote, setFeelingNote]           = useState('');
+  const [planExpanded, setPlanExpanded]         = useState(false);
 
   const userId = user!.id;
+
+  const gridColor  = theme === 'dark' ? '#2e3347' : '#e5e7eb';
+  const tickColor  = theme === 'dark' ? '#8892b0' : '#9ca3af';
+  const tooltipBg  = theme === 'dark' ? '#1a1d27' : '#ffffff';
+  const tooltipBorder = theme === 'dark' ? '#2e3347' : '#e5e7eb';
 
   useEffect(() => {
     async function fetchData() {
       try {
         const supabase = createClient();
-
         const [profileRes, planRes, logsRes, predRes] = await Promise.all([
           supabase.from('profiles').select('*').eq('id', userId).single(),
-          supabase
-            .from('training_plans')
-            .select('*')
-            .eq('user_id', userId)
-            .eq('is_active', true)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle(),
-          supabase
-            .from('run_logs')
-            .select('*')
-            .eq('user_id', userId)
-            .order('date', { ascending: false })
-            .limit(10),
-          supabase
-            .from('race_predictions')
-            .select('*')
-            .eq('user_id', userId)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle(),
+          supabase.from('training_plans').select('*').eq('user_id', userId).eq('is_active', true)
+            .order('created_at', { ascending: false }).limit(1).maybeSingle(),
+          supabase.from('run_logs').select('*').eq('user_id', userId)
+            .order('date', { ascending: false }).limit(10),
+          supabase.from('race_predictions').select('*').eq('user_id', userId)
+            .order('created_at', { ascending: false }).limit(1).maybeSingle(),
         ]);
-
         if (profileRes.data)  setProfile(mapProfile(profileRes.data));
         if (planRes.data)     setPlan(mapPlan(planRes.data));
         if (predRes.data)     setLatestPrediction(mapPrediction(predRes.data));
-
-        const fetchedLogs = (logsRes.data ?? []).map(mapRunLog);
-        setLogs(fetchedLogs.reverse());
+        setLogs((logsRes.data ?? []).map(mapRunLog).reverse());
       } catch (err) {
         console.error('Dashboard fetch failed:', err);
         setError('Failed to load your data. Please refresh.');
@@ -225,19 +227,13 @@ function DashboardContent() {
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
       if (!token) throw new Error('No session');
-
       const res = await fetch('/api/predict', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ feelingLevel, feelingNote: feelingNote.trim() || undefined }),
       });
-
       const data = await res.json();
-      if (!res.ok) {
-        setPredictError(data.error ?? 'Failed to generate prediction');
-        return;
-      }
-
+      if (!res.ok) { setPredictError(data.error ?? 'Failed to generate prediction'); return; }
       setLatestPrediction(data.prediction);
       setPredictFormOpen(false);
       setFeelingNote('');
@@ -248,12 +244,14 @@ function DashboardContent() {
     }
   }
 
+  // ── Loading / error states ─────────────────────────────────────────────────
+
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#0f1117]">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-gray-400 dark:text-gray-500">Loading your dashboard…</p>
+          <div className="w-8 h-8 border-2 border-[#2200CC] border-t-transparent rounded-full animate-spin" />
+          <p className="text-xs text-black/40 dark:text-white/40 tracking-[0.2em] uppercase">Loading…</p>
         </div>
       </div>
     );
@@ -261,10 +259,11 @@ function DashboardContent() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <div className="text-center">
-          <p className="text-red-500 mb-4">{error}</p>
-          <button onClick={() => window.location.reload()} className="text-sm text-indigo-600 dark:text-indigo-400 underline">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#0f1117]">
+        <div className="text-center space-y-3">
+          <p className="text-red-500 text-sm">{error}</p>
+          <button onClick={() => window.location.reload()}
+            className="text-xs text-[#2200CC] underline tracking-wide">
             Try again
           </button>
         </div>
@@ -272,409 +271,309 @@ function DashboardContent() {
     );
   }
 
-  const hrData = logs
-    .filter(l => l.averageHeartRate != null)
-    .map(l => ({ date: shortDate(l.date), hr: l.averageHeartRate }));
+  // ── Derived data ───────────────────────────────────────────────────────────
 
-  const paceData = logs
-    .filter(l => l.averagePaceMinsPerMile != null)
-    .map(l => ({ date: shortDate(l.date), pace: l.averagePaceMinsPerMile }));
-
+  const hrData      = logs.filter(l => l.averageHeartRate != null).map(l => ({ date: shortDate(l.date), hr: l.averageHeartRate }));
+  const paceData    = logs.filter(l => l.averagePaceMinsPerMile != null).map(l => ({ date: shortDate(l.date), pace: l.averagePaceMinsPerMile }));
   const mileageData = logs.map(l => ({ date: shortDate(l.date), miles: l.distanceMiles }));
 
-  const totalMilesThisWeek = (() => {
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    return logs
-      .filter(l => new Date(l.date) >= weekAgo)
-      .reduce((sum, l) => sum + l.distanceMiles, 0);
-  })();
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+  const milesThisWeek = logs.filter(l => new Date(l.date) >= weekAgo).reduce((s, l) => s + l.distanceMiles, 0);
+  const bestPace      = logs.filter(l => l.averagePaceMinsPerMile != null).reduce<number | null>((b, l) => b === null ? l.averagePaceMinsPerMile! : Math.min(b, l.averagePaceMinsPerMile!), null);
+  const longestRun    = logs.length > 0 ? Math.max(...logs.map(l => l.distanceMiles)) : null;
+  const totalHours    = logs.reduce((s, l) => s + l.durationMinutes, 0) / 60;
 
-  const bestPace = (() => {
-    const paced = logs.filter(l => l.averagePaceMinsPerMile != null);
-    if (paced.length === 0) return null;
-    const best = Math.min(...paced.map(l => l.averagePaceMinsPerMile!));
-    return best;
-  })();
+  const stats = [
+    { label: 'Miles this week', value: milesThisWeek > 0 ? milesThisWeek.toFixed(1) : '—', unit: milesThisWeek > 0 ? 'mi' : '' },
+    { label: 'Runs logged',     value: logs.length > 0 ? String(logs.length) : '—',         unit: '' },
+    { label: 'Best pace',       value: bestPace != null ? formatPace(bestPace) : '—',        unit: bestPace != null ? '/mi' : '' },
+    { label: 'Total time',      value: totalHours > 0 ? totalHours.toFixed(1) : '—',         unit: totalHours > 0 ? 'hr' : '' },
+  ];
 
-  const longestRun = logs.length > 0 ? Math.max(...logs.map(l => l.distanceMiles)) : null;
-
-  const totalHours = (() => {
-    const mins = logs.reduce((sum, l) => sum + l.durationMinutes, 0);
-    return mins > 0 ? (mins / 60).toFixed(1) : null;
-  })();
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header */}
-      <header className="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700 px-6 py-4 sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">PaceWise</h1>
-            <div className="flex items-center gap-2">
-              {profile?.name && (
-                <p className="text-xs text-gray-400 dark:text-gray-500">Hey, {profile.name}</p>
-              )}
-              {profile?.fitnessLevel && (
-                <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 capitalize">
-                  {profile.fitnessLevel}
-                </span>
-              )}
-            </div>
+    <div className="min-h-screen bg-gray-50 dark:bg-[#0f1117] transition-colors duration-300">
+
+      {/* ── Header ────────────────────────────────────────────────────────── */}
+      <header className="bg-white dark:bg-[#0f1117] border-b border-black/[0.07] dark:border-white/[0.07] sticky top-0 z-20">
+        <div className="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="text-black dark:text-white text-lg font-bold tracking-widest uppercase">PaceWise</span>
+            {profile?.fitnessLevel && (
+              <span className="text-[10px] font-bold px-2 py-1 border border-[#2200CC]/30 text-[#2200CC] uppercase tracking-widest">
+                {profile.fitnessLevel}
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-2">
+          {profile?.name && (
+            <span className="hidden md:block text-black/40 dark:text-white/40 text-sm font-medium tracking-wide">
+              Hey, {profile.name}
+            </span>
+          )}
+          <div className="flex items-center gap-3">
             <ThemeToggle />
             <Link
               href="/log"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors"
+              className="bg-[#2200CC] hover:bg-[#1a00aa] text-white text-xs font-bold tracking-widest uppercase px-5 py-2.5 transition-colors"
             >
-              + Log run
+              + LOG RUN
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-6 py-8 space-y-6">
+      <main className="max-w-7xl mx-auto px-8 py-8 space-y-5">
 
-        {/* Onboarding nudge */}
+        {/* ── Profile nudge ───────────────────────────────────────────────── */}
         {!profile && (
-          <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl px-4 py-3 text-sm text-amber-800 dark:text-amber-300 flex items-center justify-between">
-            <span>Complete your profile to get a personalised plan.</span>
-            <Link href="/onboarding" className="font-semibold underline ml-3 whitespace-nowrap">
+          <div className="border border-amber-400/30 bg-amber-50 dark:bg-amber-900/10 px-5 py-3 flex items-center justify-between">
+            <span className="text-sm text-amber-700 dark:text-amber-400">Complete your profile to get a personalised plan.</span>
+            <Link href="/onboarding" className="text-sm font-bold text-amber-700 dark:text-amber-400 underline ml-4 whitespace-nowrap">
               Set up →
             </Link>
           </div>
         )}
 
-        {/* Stats row */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
-          {[
-            {
-              label: 'Miles this week',
-              value: totalMilesThisWeek > 0 ? `${totalMilesThisWeek.toFixed(1)} mi` : '—',
-            },
-            {
-              label: 'Runs logged',
-              value: logs.length > 0 ? String(logs.length) : '—',
-            },
-            {
-              label: 'Avg HR',
-              value: hrData.length > 0
-                ? `${Math.round(hrData.reduce((s, d) => s + (d.hr ?? 0), 0) / hrData.length)} bpm`
-                : '—',
-            },
-            {
-              label: 'Best pace',
-              value: (() => {
-                if (bestPace == null) return '—';
-                const m = Math.floor(bestPace);
-                const s = Math.round((bestPace - m) * 60).toString().padStart(2, '0');
-                return `${m}:${s}/mi`;
-              })(),
-            },
-            {
-              label: 'Longest run',
-              value: longestRun != null ? `${longestRun.toFixed(1)} mi` : '—',
-            },
-            {
-              label: 'Total time',
-              value: totalHours != null ? `${totalHours} hr` : '—',
-            },
-          ].map(stat => (
-            <div key={stat.label} className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-3 sm:p-4 text-center">
-              <p className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white truncate">{stat.value}</p>
-              <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 leading-tight">{stat.label}</p>
+        {/* ── Stats row ───────────────────────────────────────────────────── */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {stats.map(stat => (
+            <div key={stat.label} className="bg-white dark:bg-[#1a1d27] border border-black/[0.07] dark:border-white/[0.07] p-5">
+              <p className="font-display text-black dark:text-white text-[clamp(28px,4vw,44px)] leading-none tracking-tight">
+                {stat.value}
+                {stat.unit && <span className="text-lg ml-1 text-black/40 dark:text-white/40">{stat.unit}</span>}
+              </p>
+              <p className="text-[10px] font-semibold text-black/40 dark:text-white/40 uppercase tracking-[0.2em] mt-2">
+                {stat.label}
+              </p>
             </div>
           ))}
         </div>
 
-        {/* Mileage chart */}
-        <SectionCard title="Mileage">
-          {mileageData.length === 0 ? (
-            <EmptyChart message="Log runs to see your mileage history." />
-          ) : (
-            <ResponsiveContainer width="100%" height={160}>
-              <BarChart data={mileageData} barSize={20}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} width={30} />
-                <Tooltip
-                  contentStyle={{ borderRadius: 10, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', fontSize: 12 }}
-                  formatter={(v: number | undefined) => [`${v ?? 0} mi`, 'Distance']}
-                />
-                <Bar dataKey="miles" fill="#6366f1" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </SectionCard>
+        {/* ── Main grid: Training plan + Race predictions ──────────────────── */}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
 
-        {/* HR and Pace charts side by side */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          {/* Avg HR */}
-          <SectionCard title="Avg Heart Rate">
-            {hrData.length === 0 ? (
-              <EmptyChart message="No HR data yet. Add a HR monitor to your runs." />
-            ) : (
-              <ResponsiveContainer width="100%" height={160}>
-                <LineChart data={hrData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} width={35} domain={['auto', 'auto']} />
-                  <Tooltip
-                    contentStyle={{ borderRadius: 10, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', fontSize: 12 }}
-                    formatter={(v: number | undefined) => [`${v ?? 0} bpm`, 'Avg HR']}
-                  />
-                  <Line type="monotone" dataKey="hr" stroke="#ef4444" strokeWidth={2} dot={{ r: 3, fill: '#ef4444' }} activeDot={{ r: 5 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </SectionCard>
-
-          {/* Avg Pace */}
-          <SectionCard title="Avg Pace">
-            {paceData.length === 0 ? (
-              <EmptyChart message="No pace data yet. Log pace with your next run." />
-            ) : (
-              <ResponsiveContainer width="100%" height={160}>
-                <LineChart data={paceData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: '#9ca3af' }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={40}
-                    reversed
-                    domain={['auto', 'auto']}
-                    tickFormatter={formatPace}
-                  />
-                  <Tooltip
-                    contentStyle={{ borderRadius: 10, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', fontSize: 12 }}
-                    formatter={(v: number | undefined) => [formatPace(v ?? 0) + ' /mi', 'Pace']}
-                  />
-                  <Line type="monotone" dataKey="pace" stroke="#6366f1" strokeWidth={2} dot={{ r: 3, fill: '#6366f1' }} activeDot={{ r: 5 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </SectionCard>
-        </div>
-
-        {/* Training plan */}
-        {plan ? (
-          <SectionCard title="This week's plan">
-            <div className="flex items-center justify-between -mt-1 mb-4">
-              <span className="text-xs text-gray-400 dark:text-gray-500">
-                Generated {new Date(plan.generatedAt).toLocaleDateString()}
-              </span>
-            </div>
-
-            <div className="space-y-2 mb-5">
-              {plan.weeklyPlan.map((run) => (
-                <div
-                  key={run.dayOfWeek}
-                  className="flex items-start gap-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 p-3"
-                >
-                  <div className={`mt-1 w-2.5 h-2.5 rounded-full flex-shrink-0 ${TYPE_DOT[run.type] ?? 'bg-gray-300'}`} />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
-                        {DAY_NAMES[run.dayOfWeek - 1]}
-                      </span>
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        {run.distanceMiles != null && (
-                          <span className="text-xs text-gray-400 dark:text-gray-500">{run.distanceMiles} mi</span>
-                        )}
-                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${TYPE_BADGE[run.type] ?? 'bg-gray-100 text-gray-600'}`}>
-                          {run.type}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 leading-snug">{run.description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="rounded-xl bg-white dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 p-4">
-              <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
-                Why this plan?
-              </p>
-              {(() => {
-                const bullets = parseReasoning(plan.reasoning);
-                return bullets ? (
-                  <ul className="space-y-2.5">
-                    {bullets.map((line, i) => (
-                      <li key={i} className="flex items-start gap-2.5">
-                        <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-indigo-400 flex-shrink-0" />
-                        <span className="text-sm text-gray-600 dark:text-gray-300 leading-snug">{line}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{plan.reasoning}</p>
-                );
-              })()}
-            </div>
-          </SectionCard>
-        ) : (
-          <SectionCard title="Training plan">
-            <div className="text-center py-10">
-              <p className="text-gray-500 dark:text-gray-400 mb-1">No plan generated yet.</p>
-              <p className="text-sm text-gray-400 dark:text-gray-500 mb-5">Log your first run and we'll build one for you.</p>
-              <Link
-                href="/log"
-                className="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-xl transition-colors text-sm"
+          {/* Training plan — 3/5 */}
+          <div className="lg:col-span-3">
+            {plan ? (
+              <Panel
+                title="This week's plan"
+                action={
+                  <span className="text-[10px] text-black/30 dark:text-white/30 tracking-wide">
+                    {new Date(plan.generatedAt).toLocaleDateString()}
+                  </span>
+                }
               >
-                Log your first run
-              </Link>
-            </div>
-          </SectionCard>
-        )}
-
-        {/* Race Predictions */}
-        <SectionCard title="Race Predictions">
-          {latestPrediction && !predictFormOpen ? (
-            <>
-              {/* Header row */}
-              <div className="flex items-center justify-between -mt-1 mb-5">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                    VDOT {latestPrediction.vdot.toFixed(1)}
-                  </span>
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${
-                    latestPrediction.confidence === 'high'
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400'
-                      : latestPrediction.confidence === 'moderate'
-                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400'
-                      : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400'
-                  }`}>
-                    {latestPrediction.confidence} confidence
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-gray-400 dark:text-gray-500">
-                    {new Date(latestPrediction.createdAt).toLocaleDateString()}
-                  </span>
-                  <button
-                    onClick={() => setPredictFormOpen(true)}
-                    className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
-                  >
-                    Refresh
-                  </button>
-                </div>
-              </div>
-
-              {/* Predicted times */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
-                {(
-                  [
-                    { label: '5K',            data: latestPrediction.predictions.fiveK },
-                    { label: '10K',           data: latestPrediction.predictions.tenK },
-                    { label: 'Half Marathon', data: latestPrediction.predictions.halfMarathon },
-                  ] as const
-                ).map(({ label, data }) => (
-                  <div
-                    key={label}
-                    className="bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-100 dark:border-gray-700 p-3 text-center"
-                  >
-                    <p className="text-xs font-medium text-gray-400 dark:text-gray-500 mb-1">{label}</p>
-                    <p className="text-lg font-bold text-gray-900 dark:text-white tabular-nums">{data.time}</p>
-                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{data.pacePerMile}/mi</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Training zones */}
-              <div className="mb-5">
-                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
-                  Training Zones
-                </p>
-                <div className="space-y-1.5">
-                  {(
-                    [
-                      { key: 'easy',       label: 'Easy',        color: 'bg-emerald-400' },
-                      { key: 'marathon',   label: 'Marathon',    color: 'bg-blue-400'    },
-                      { key: 'threshold',  label: 'Threshold',   color: 'bg-orange-400'  },
-                      { key: 'interval',   label: 'Interval',    color: 'bg-violet-400'  },
-                      { key: 'repetition', label: 'Repetition',  color: 'bg-rose-400'    },
-                    ] as const
-                  ).map(({ key, label, color }) => {
-                    const zone = latestPrediction.trainingZones[key];
+                {/* Week strip */}
+                <div className="grid grid-cols-7 gap-1.5 mb-5">
+                  {plan.weeklyPlan.map((run) => {
+                    const isToday = run.dayOfWeek === todayDow;
+                    const isRest  = run.type === 'rest';
                     return (
-                      <div key={key} className="flex items-center gap-3 rounded-lg bg-gray-50 dark:bg-gray-700/50 px-3 py-2">
-                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${color}`} />
-                        <span className="text-sm text-gray-700 dark:text-gray-300 w-24 flex-shrink-0">{label}</span>
-                        <span className="text-sm font-medium text-gray-900 dark:text-white tabular-nums">
-                          {zone.fast} – {zone.slow}
-                          <span className="text-xs font-normal text-gray-400 dark:text-gray-500 ml-1">/mi</span>
+                      <div
+                        key={run.dayOfWeek}
+                        className={`flex flex-col items-center py-3 px-1 border transition-colors ${
+                          isToday
+                            ? 'border-[#2200CC] bg-[#2200CC]/5'
+                            : 'border-black/[0.07] dark:border-white/[0.07]'
+                        }`}
+                      >
+                        <span className={`text-[9px] font-bold tracking-widest ${
+                          isToday ? 'text-[#2200CC]' : 'text-black/40 dark:text-white/40'
+                        }`}>
+                          {DAY_NAMES[run.dayOfWeek - 1]}
+                        </span>
+                        <div className={`my-2 w-1.5 h-1.5 rounded-full ${isRest ? 'bg-black/15 dark:bg-white/15' : TYPE_BG[run.type] ?? 'bg-gray-400'}`} />
+                        {run.distanceMiles != null && !isRest ? (
+                          <span className="text-[10px] font-bold text-black dark:text-white">{run.distanceMiles}</span>
+                        ) : (
+                          <span className="text-[10px] text-black/20 dark:text-white/20">—</span>
+                        )}
+                        <span className={`text-[8px] font-semibold uppercase tracking-wider mt-0.5 ${TYPE_COLOR[run.type] ?? 'text-gray-400'}`}>
+                          {run.type === 'cross-train' ? 'XT' : run.type}
                         </span>
                       </div>
                     );
                   })}
                 </div>
-              </div>
 
-              {/* Reasoning */}
-              <div className="rounded-xl bg-white dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 p-4">
-                <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
-                  How we calculated this
-                </p>
-                {(() => {
-                  const bullets = parseReasoning(latestPrediction.reasoning);
-                  return bullets ? (
-                    <ul className="space-y-2.5">
-                      {bullets.map((line, i) => (
-                        <li key={i} className="flex items-start gap-2.5">
-                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-indigo-400 flex-shrink-0" />
-                          <span className="text-sm text-gray-600 dark:text-gray-300 leading-snug">{line}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{latestPrediction.reasoning}</p>
-                  );
-                })()}
-              </div>
-            </>
-          ) : (
-            <>
-              {!predictFormOpen && (
-                <div className="text-center py-8">
-                  <p className="text-gray-500 dark:text-gray-400 mb-1">Analyze your race potential</p>
-                  <p className="text-sm text-gray-400 dark:text-gray-500 mb-5">
-                    We'll compute your VDOT score and predict 5K, 10K, and half marathon times — plus the exact training paces for every workout type.
-                  </p>
-                  <button
-                    onClick={() => setPredictFormOpen(true)}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-xl transition-colors"
-                  >
-                    Get predictions
-                  </button>
+                {/* Day descriptions */}
+                <div className="space-y-1.5 mb-4">
+                  {plan.weeklyPlan.filter(r => r.type !== 'rest').map((run) => (
+                    <div key={run.dayOfWeek} className="flex gap-3 items-start py-2 border-b border-black/[0.05] dark:border-white/[0.05] last:border-0">
+                      <span className="text-[10px] font-bold text-black/40 dark:text-white/40 w-8 flex-shrink-0 mt-0.5 tracking-wider">
+                        {DAY_NAMES[run.dayOfWeek - 1]}
+                      </span>
+                      <div className={`mt-1 w-1.5 h-1.5 rounded-full flex-shrink-0 ${TYPE_BG[run.type] ?? 'bg-gray-400'}`} />
+                      <p className="text-xs text-black/70 dark:text-white/70 leading-snug text-pretty flex-1">
+                        {run.description}
+                      </p>
+                      {run.distanceMiles != null && (
+                        <span className="text-xs font-semibold text-black/40 dark:text-white/40 flex-shrink-0">
+                          {run.distanceMiles} mi
+                        </span>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              )}
 
-              {predictFormOpen && (
-                <form onSubmit={handleGetPrediction} className="space-y-5">
+                {/* Reasoning — collapsible */}
+                <button
+                  onClick={() => setPlanExpanded(v => !v)}
+                  className="flex items-center gap-2 text-[10px] font-bold text-black/30 dark:text-white/30 uppercase tracking-[0.2em] hover:text-black/60 dark:hover:text-white/60 transition-colors"
+                >
+                  <span>{planExpanded ? '▲' : '▼'}</span> Why this plan?
+                </button>
+
+                {planExpanded && (
+                  <div className="mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.06]">
+                    {(() => {
+                      const bullets = parseReasoning(plan.reasoning);
+                      return bullets ? (
+                        <ul className="space-y-2">
+                          {bullets.map((line, i) => (
+                            <li key={i} className="flex items-start gap-2.5">
+                              <span className="mt-1.5 w-1 h-1 rounded-full bg-[#2200CC] flex-shrink-0" />
+                              <span className="text-xs text-black/60 dark:text-white/60 leading-snug">{line}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xs text-black/60 dark:text-white/60 leading-relaxed">{plan.reasoning}</p>
+                      );
+                    })()}
+                  </div>
+                )}
+              </Panel>
+            ) : (
+              <Panel title="This week's plan">
+                <EmptyState
+                  heading="No plan yet."
+                  sub="Log your first run and we'll build a personalised weekly plan for you."
+                  cta={
+                    <Link href="/log" className="bg-[#2200CC] hover:bg-[#1a00aa] text-white text-xs font-bold tracking-widest uppercase px-8 py-3 transition-colors">
+                      LOG YOUR FIRST RUN
+                    </Link>
+                  }
+                />
+              </Panel>
+            )}
+          </div>
+
+          {/* Race predictions — 2/5 */}
+          <div className="lg:col-span-2">
+            <Panel
+              title="Race predictions"
+              action={
+                latestPrediction && !predictFormOpen ? (
+                  <button onClick={() => setPredictFormOpen(true)}
+                    className="text-[10px] font-bold text-[#2200CC] hover:text-[#1a00aa] uppercase tracking-[0.2em] transition-colors">
+                    Refresh
+                  </button>
+                ) : undefined
+              }
+              className="h-full"
+            >
+              {latestPrediction && !predictFormOpen ? (
+                <div className="space-y-6">
+                  {/* VDOT score */}
+                  <div className="flex items-end gap-3">
+                    <span className="font-display text-[#2200CC] text-[72px] leading-none">
+                      {latestPrediction.vdot.toFixed(1)}
+                    </span>
+                    <div className="pb-2">
+                      <p className="text-[10px] font-bold text-black/40 dark:text-white/40 uppercase tracking-[0.2em]">VDOT</p>
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 ${
+                        latestPrediction.confidence === 'high'
+                          ? 'bg-emerald-500/10 text-emerald-500'
+                          : latestPrediction.confidence === 'moderate'
+                          ? 'bg-amber-500/10 text-amber-500'
+                          : 'bg-black/10 dark:bg-white/10 text-black/40 dark:text-white/40'
+                      }`}>
+                        {latestPrediction.confidence}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Race times */}
+                  <div className="space-y-2">
+                    {[
+                      { label: '5K',   data: latestPrediction.predictions.fiveK },
+                      { label: '10K',  data: latestPrediction.predictions.tenK },
+                      { label: 'HALF', data: latestPrediction.predictions.halfMarathon },
+                    ].map(({ label, data }) => (
+                      <div key={label} className="flex items-baseline justify-between py-2 border-b border-black/[0.06] dark:border-white/[0.06] last:border-0">
+                        <span className="font-display text-black/40 dark:text-white/40 text-sm tracking-widest">{label}</span>
+                        <div className="text-right">
+                          <span className="font-display text-black dark:text-white text-xl tabular-nums">{data.time}</span>
+                          <span className="text-[10px] text-black/30 dark:text-white/30 ml-2">{data.pacePerMile}/mi</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Training zones */}
                   <div>
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                      How are you feeling today?
+                    <p className="text-[10px] font-bold text-black/40 dark:text-white/40 uppercase tracking-[0.25em] mb-3">Training zones</p>
+                    <div className="space-y-1.5">
+                      {(
+                        [
+                          { key: 'easy',       label: 'Easy'   },
+                          { key: 'marathon',   label: 'Marathon' },
+                          { key: 'threshold',  label: 'Threshold' },
+                          { key: 'interval',   label: 'Interval' },
+                          { key: 'repetition', label: 'Rep'    },
+                        ] as const
+                      ).map(({ key, label }) => {
+                        const zone = latestPrediction.trainingZones[key];
+                        return (
+                          <div key={key} className="flex items-center gap-2.5">
+                            <div className={`w-0.5 h-4 flex-shrink-0 ${ZONE_COLOR[key]}`} />
+                            <span className="text-xs text-black/50 dark:text-white/50 w-20 flex-shrink-0">{label}</span>
+                            <span className="text-xs font-semibold text-black dark:text-white tabular-nums">
+                              {zone.fast} – {zone.slow}
+                              <span className="text-[10px] font-normal text-black/30 dark:text-white/30 ml-1">/mi</span>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <p className="text-[10px] text-black/20 dark:text-white/20 tracking-wide">
+                    {new Date(latestPrediction.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+              ) : !predictFormOpen ? (
+                <EmptyState
+                  heading="Know your potential."
+                  sub="We'll compute your VDOT score and predict your 5K, 10K, and half marathon times."
+                  cta={
+                    <button onClick={() => setPredictFormOpen(true)}
+                      className="bg-[#2200CC] hover:bg-[#1a00aa] text-white text-xs font-bold tracking-widest uppercase px-8 py-3 transition-colors">
+                      GET PREDICTIONS
+                    </button>
+                  }
+                />
+              ) : (
+                <form onSubmit={handleGetPrediction} className="space-y-6">
+                  <div>
+                    <p className="text-xs font-semibold text-black/60 dark:text-white/60 uppercase tracking-[0.2em] mb-3">
+                      How are you feeling?
                     </p>
-                    <div className="grid grid-cols-5 gap-1.5">
+                    <div className="grid grid-cols-5 gap-1">
                       {[
                         { level: 1, label: 'Very tired' },
                         { level: 2, label: 'Tired'      },
                         { level: 3, label: 'Normal'     },
                         { level: 4, label: 'Good'       },
-                        { level: 5, label: 'Peak form'  },
+                        { level: 5, label: 'Peak'       },
                       ].map(({ level, label }) => (
-                        <button
-                          key={level}
-                          type="button"
-                          onClick={() => setFeelingLevel(level)}
-                          className={`rounded-xl border py-2.5 text-xs font-medium transition-colors ${
+                        <button key={level} type="button" onClick={() => setFeelingLevel(level)}
+                          className={`py-2.5 text-[9px] font-bold uppercase tracking-wider border transition-colors ${
                             feelingLevel === level
-                              ? 'bg-indigo-600 border-indigo-600 text-white'
-                              : 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400'
+                              ? 'bg-[#2200CC] border-[#2200CC] text-white'
+                              : 'border-black/10 dark:border-white/10 text-black/40 dark:text-white/40 hover:border-[#2200CC]/50'
                           }`}
                         >
                           {label}
@@ -684,47 +583,99 @@ function DashboardContent() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                      Anything to add? <span className="font-normal text-gray-400">(optional)</span>
+                    <label className="text-[10px] font-bold text-black/40 dark:text-white/40 uppercase tracking-[0.2em] block mb-2">
+                      Notes <span className="font-normal">(optional)</span>
                     </label>
-                    <textarea
-                      rows={2}
-                      value={feelingNote}
-                      onChange={e => setFeelingNote(e.target.value)}
-                      maxLength={200}
-                      placeholder="e.g. legs feel heavy after yesterday's long run"
-                      className="w-full text-sm rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white px-3 py-2 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
+                    <textarea rows={2} value={feelingNote} onChange={e => setFeelingNote(e.target.value)}
+                      maxLength={200} placeholder="e.g. legs feel heavy after yesterday's long run"
+                      className="w-full text-xs bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] py-2 text-black dark:text-white placeholder-black/25 dark:placeholder-white/20 outline-none resize-none transition-colors"
                     />
                   </div>
 
-                  {predictError && (
-                    <p className="text-sm text-red-500">{predictError}</p>
-                  )}
+                  {predictError && <p className="text-xs text-red-500">{predictError}</p>}
 
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="submit"
-                      disabled={predictLoading}
-                      className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium px-5 py-2 rounded-xl transition-colors flex items-center gap-2"
-                    >
-                      {predictLoading && (
-                        <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      )}
+                  <div className="flex items-center gap-4">
+                    <button type="submit" disabled={predictLoading}
+                      className="bg-[#2200CC] hover:bg-[#1a00aa] disabled:opacity-40 text-white text-xs font-bold tracking-widest uppercase px-6 py-2.5 transition-colors flex items-center gap-2">
+                      {predictLoading && <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                       {predictLoading ? 'Analyzing…' : 'Get predictions'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => { setPredictFormOpen(false); setPredictError(''); }}
-                      className="text-sm text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                    >
+                    <button type="button" onClick={() => { setPredictFormOpen(false); setPredictError(''); }}
+                      className="text-xs text-black/30 dark:text-white/30 hover:text-black dark:hover:text-white transition-colors">
                       Cancel
                     </button>
                   </div>
                 </form>
               )}
-            </>
-          )}
-        </SectionCard>
+            </Panel>
+          </div>
+        </div>
+
+        {/* ── Charts row ──────────────────────────────────────────────────── */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+          {/* Mileage */}
+          <Panel title="Mileage" className="md:col-span-1">
+            {mileageData.length === 0 ? (
+              <div className="h-36 flex items-center justify-center text-xs text-black/30 dark:text-white/30 tracking-wide">
+                No runs logged yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={140}>
+                <BarChart data={mileageData} barSize={14}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                  <XAxis dataKey="date" tick={{ fontSize: 10, fill: tickColor }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: tickColor }} axisLine={false} tickLine={false} width={28} />
+                  <Tooltip contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 0, fontSize: 11 }}
+                    formatter={(v: number | undefined) => [`${v ?? 0} mi`, 'Distance']} />
+                  <Bar dataKey="miles" fill="#2200CC" radius={[2, 2, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </Panel>
+
+          {/* Heart rate */}
+          <Panel title="Avg Heart Rate">
+            {hrData.length === 0 ? (
+              <div className="h-36 flex items-center justify-center text-xs text-black/30 dark:text-white/30 tracking-wide">
+                No HR data yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={140}>
+                <LineChart data={hrData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                  <XAxis dataKey="date" tick={{ fontSize: 10, fill: tickColor }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: tickColor }} axisLine={false} tickLine={false} width={32} domain={['auto', 'auto']} />
+                  <Tooltip contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 0, fontSize: 11 }}
+                    formatter={(v: number | undefined) => [`${v ?? 0} bpm`, 'Avg HR']} />
+                  <Line type="monotone" dataKey="hr" stroke="#ef4444" strokeWidth={2} dot={{ r: 2, fill: '#ef4444' }} activeDot={{ r: 4 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </Panel>
+
+          {/* Pace */}
+          <Panel title="Avg Pace">
+            {paceData.length === 0 ? (
+              <div className="h-36 flex items-center justify-center text-xs text-black/30 dark:text-white/30 tracking-wide">
+                No pace data yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={140}>
+                <LineChart data={paceData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                  <XAxis dataKey="date" tick={{ fontSize: 10, fill: tickColor }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: tickColor }} axisLine={false} tickLine={false} width={36}
+                    reversed domain={['auto', 'auto']} tickFormatter={formatPace} />
+                  <Tooltip contentStyle={{ background: tooltipBg, border: `1px solid ${tooltipBorder}`, borderRadius: 0, fontSize: 11 }}
+                    formatter={(v: number | undefined) => [formatPace(v ?? 0) + ' /mi', 'Pace']} />
+                  <Line type="monotone" dataKey="pace" stroke="#2200CC" strokeWidth={2} dot={{ r: 2, fill: '#2200CC' }} activeDot={{ r: 4 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </Panel>
+
+        </div>
       </main>
     </div>
   );
