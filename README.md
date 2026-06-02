@@ -14,12 +14,12 @@ Tvara is invite-only. Request access from the login page — submissions are rev
 
 ## What it does
 
-Most running plans are static — they don't know you missed a workout, had a rough week, or just ran a PR. Tvara is different. After every run you log, it analyzes your full training history and uses the Anthropic API to regenerate a personalized weekly plan that adapts to where you actually are.
+Most running plans are static — they don't know you missed a workout, had a rough week, or just ran a PR. Tvara is different. After every run you log, it analyzes your full training history and uses AI to regenerate a personalized weekly plan that adapts to where you actually are.
 
 **Core loop:**
 1. User logs a run (distance, pace, heart rate, notes)
 2. Server verifies the session and fetches their profile + recent runs from Supabase
-3. Anthropic API generates a structured, adaptive training plan
+3. AI generates a structured, adaptive training plan
 4. Plan is validated with Zod and stored — dashboard updates instantly
 
 **Race prediction (VDOT):**
@@ -27,7 +27,7 @@ Most running plans are static — they don't know you missed a workout, had a ro
 After logging pace data, the dashboard computes your VDOT score — an effective VO₂max derived from the Jack Daniels & Gilbert (1979) formula. This produces:
 - Predicted finish times for 5K, 10K, and half marathon
 - Exact training zones (Easy / Marathon / Threshold / Interval / Repetition) in min/mile
-- A confidence rating and reasoning from Claude based on the quality of your training data
+- A confidence rating and AI-generated reasoning based on the quality of your training data
 
 Predictions adjust in real time based on how you're feeling that day.
 
@@ -40,7 +40,7 @@ Predictions adjust in real time based on how you're feeling that day.
 | Frontend | Next.js 16, TypeScript, Tailwind CSS v4 |
 | Auth | Supabase Auth (email/password + Google OAuth) |
 | Database | Supabase Postgres (row-level security) |
-| AI | Anthropic API (claude-opus-4-6) |
+| AI | Large language model API |
 | Validation | Zod (structured LLM output validation) |
 | Visualization | Recharts |
 | Hosting | Vercel |
@@ -55,7 +55,7 @@ Predictions adjust in real time based on how you're feeling that day.
 profiles          — one row per user; fitness level, weekly mileage, injury history, calibration prescription
 run_logs          — individual runs: distance, pace, HR, cadence, notes, calibration flag
 training_plans    — AI-generated weekly plans (jsonb), versioned by prompt_version
-race_predictions  — VDOT score, predicted race times, training zones, Claude reasoning
+race_predictions  — VDOT score, predicted race times, training zones, AI reasoning
 request_metrics   — API observability: route, status, response time, errors
 waitlist          — access requests: name, email, reason, status (pending/approved/rejected)
 ```
@@ -73,7 +73,7 @@ POST /api/log
   ├─ Write run log → Postgres
   ├─ Fetch user profile + last N run logs
   ├─ Build versioned prompt with full training context
-  ├─ Call Anthropic API (claude-opus-4-6)
+  ├─ Call AI API
   ├─ Validate response with Zod schema
   └─ Write plan → Postgres, return to client
 ```
