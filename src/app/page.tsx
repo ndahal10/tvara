@@ -144,13 +144,13 @@ export default function LandingPage() {
           </div>
           <div className="md:w-3/5 flex flex-col gap-6 text-[#1a0a0a]/70 text-lg leading-relaxed pt-2">
             <p>
-              Tvara started with a 10K. No training, no base fitness — just a race entry and the assumption that any app would figure out the rest.
+              Tvara started with a 10K. No training, no base fitness. Just a race entry and the assumption that any app would figure out the rest.
             </p>
             <p>
-              They didn&apos;t. Every app started at 2 miles when I couldn&apos;t run one. None of them asked how the run actually felt. They had a plan, and I was expected to fit it.
+              They didn&apos;t. Every app assumed a starting point that wasn&apos;t there. None of them asked how the run actually felt. They had a plan, and you were expected to fit it.
             </p>
             <p>
-              So I built something that works the other way around. Tvara adapts to where you are — not where a generic plan assumes you should be. For beginners finding their first mile. For serious runners who want real insight. One place that grows with you.
+              Tvara was built to work the other way around. It adapts to where you are, not where a generic plan assumes you should be. For beginners finding their first mile. For serious runners who want real insight. One place that grows with you.
             </p>
           </div>
         </div>
@@ -172,8 +172,7 @@ export default function LandingPage() {
             >
               REQUEST ACCESS
             </Link>
-            <p className="text-white/40 text-xs tracking-wide">Every application reviewed personally.</p>
-            <a href="mailto:tvara.app@gmail.com" className="text-white/40 hover:text-white/70 text-xs tracking-wide transition-colors">
+<a href="mailto:tvara.app@gmail.com" className="text-white/40 hover:text-white/70 text-xs tracking-wide transition-colors">
               tvara.app@gmail.com
             </a>
           </div>
