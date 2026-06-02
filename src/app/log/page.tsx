@@ -118,7 +118,7 @@ function PlanView({ plan, remaining, onReset }: { plan: TrainingPlan; remaining:
   const runDays    = plan.weeklyPlan.filter(r => r.type !== 'rest').length;
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black transition-colors duration-300">
+    <div className="min-h-screen bg-white dark:bg-[#13131e] transition-colors duration-300">
       <Nav right={remaining !== null ? (
         <span className="text-[10px] font-semibold text-black/30 dark:text-white/30 uppercase tracking-[0.2em]">
           {remaining} generation{remaining !== 1 ? 's' : ''} left today
@@ -357,7 +357,7 @@ function LogForm() {
   if (plan) return <PlanView plan={plan} remaining={remaining} onReset={handleReset} />;
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black transition-colors duration-300">
+    <div className="min-h-screen bg-white dark:bg-[#13131e] transition-colors duration-300">
       <Nav />
 
       <div className="max-w-2xl mx-auto px-8 pb-24">

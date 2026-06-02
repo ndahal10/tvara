@@ -21,7 +21,7 @@ const anton = Anton({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://tvara-app.com'),
   title: {
     default: 'Tvara — Train Smarter. Race Faster.',
     template: '%s — Tvara',

@@ -43,7 +43,7 @@ const inputBase =
   'w-full bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] dark:focus:border-[#2200CC] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 placeholder-black/25 dark:placeholder-white/20';
 
 const selectBase =
-  'w-full bg-white dark:bg-black border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 appearance-none cursor-pointer';
+  'w-full bg-white dark:bg-[#13131e] border-b border-black/20 dark:border-white/20 focus:border-[#2200CC] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors duration-200 appearance-none cursor-pointer';
 
 function inputClass(error?: string) {
   return error ? `${inputBase} !border-b-red-400` : inputBase;
@@ -159,7 +159,7 @@ function OnboardingForm() {
   }
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black transition-colors duration-300">
+    <div className="min-h-screen bg-white dark:bg-[#13131e] transition-colors duration-300">
 
       {/* Nav */}
       <nav className="flex items-center justify-between px-8 py-6">
@@ -240,11 +240,11 @@ function OnboardingForm() {
               onChange={(e) => setField('gender', e.target.value)}
               className={selectClass(fieldErrors.gender)}
             >
-              <option value="" className="bg-white dark:bg-black">Select…</option>
-              <option value="male" className="bg-white dark:bg-black">Male</option>
-              <option value="female" className="bg-white dark:bg-black">Female</option>
-              <option value="non_binary" className="bg-white dark:bg-black">Non-binary</option>
-              <option value="prefer_not_to_say" className="bg-white dark:bg-black">Prefer not to say</option>
+              <option value="" className="bg-white dark:bg-[#13131e]">Select…</option>
+              <option value="male" className="bg-white dark:bg-[#13131e]">Male</option>
+              <option value="female" className="bg-white dark:bg-[#13131e]">Female</option>
+              <option value="non_binary" className="bg-white dark:bg-[#13131e]">Non-binary</option>
+              <option value="prefer_not_to_say" className="bg-white dark:bg-[#13131e]">Prefer not to say</option>
             </select>
           </Field>
 
@@ -258,11 +258,11 @@ function OnboardingForm() {
               onChange={(e) => setField('fitnessLevel', e.target.value)}
               className={selectClass(fieldErrors.fitnessLevel)}
             >
-              <option value="" className="bg-white dark:bg-black">Select your level…</option>
-              <option value="beginner" className="bg-white dark:bg-black">Beginner — new or returning after a break</option>
-              <option value="intermediate" className="bg-white dark:bg-black">Intermediate — running consistently 6+ months</option>
-              <option value="advanced" className="bg-white dark:bg-black">Advanced — regular racing, structured training</option>
-              <option value="elite" className="bg-white dark:bg-black">Elite — competitive, high mileage</option>
+              <option value="" className="bg-white dark:bg-[#13131e]">Select your level…</option>
+              <option value="beginner" className="bg-white dark:bg-[#13131e]">Beginner — new or returning after a break</option>
+              <option value="intermediate" className="bg-white dark:bg-[#13131e]">Intermediate — running consistently 6+ months</option>
+              <option value="advanced" className="bg-white dark:bg-[#13131e]">Advanced — regular racing, structured training</option>
+              <option value="elite" className="bg-white dark:bg-[#13131e]">Elite — competitive, high mileage</option>
             </select>
           </Field>
 
@@ -304,12 +304,12 @@ function OnboardingForm() {
               onChange={(e) => setField('raceGoalDistance', e.target.value)}
               className={selectClass(fieldErrors.raceGoalDistance)}
             >
-              <option value="none" className="bg-white dark:bg-black">No specific race goal</option>
-              <option value="5k" className="bg-white dark:bg-black">5K</option>
-              <option value="10k" className="bg-white dark:bg-black">10K</option>
-              <option value="half_marathon" className="bg-white dark:bg-black">Half marathon</option>
-              <option value="marathon" className="bg-white dark:bg-black">Marathon</option>
-              <option value="ultra" className="bg-white dark:bg-black">Ultra</option>
+              <option value="none" className="bg-white dark:bg-[#13131e]">No specific race goal</option>
+              <option value="5k" className="bg-white dark:bg-[#13131e]">5K</option>
+              <option value="10k" className="bg-white dark:bg-[#13131e]">10K</option>
+              <option value="half_marathon" className="bg-white dark:bg-[#13131e]">Half marathon</option>
+              <option value="marathon" className="bg-white dark:bg-[#13131e]">Marathon</option>
+              <option value="ultra" className="bg-white dark:bg-[#13131e]">Ultra</option>
             </select>
           </Field>
 

@@ -67,7 +67,7 @@ function CalibrationContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-[#1a1a2e] flex items-center justify-center">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm text-gray-500 dark:text-gray-400">Building your first run…</p>
@@ -78,7 +78,7 @@ function CalibrationContent() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-gray-50 dark:bg-[#1a1a2e] flex items-center justify-center px-4">
         <div className="max-w-sm w-full text-center space-y-4">
           <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>
           <button
@@ -100,7 +100,7 @@ function CalibrationContent() {
       : `${prescription.distanceMiles} mile${prescription.distanceMiles !== 1 ? 's' : ''}`;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-gray-50 dark:bg-[#1a1a2e]">
       <nav className="flex items-center justify-between px-6 md:px-10 py-5">
         <span className="text-xl font-bold text-black dark:text-white tracking-tight">Tvara</span>
         <ThemeToggle />

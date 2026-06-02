@@ -141,7 +141,7 @@ function Panel({
   title: string; children: React.ReactNode; action?: React.ReactNode; className?: string;
 }) {
   return (
-    <section className={`bg-white dark:bg-[#1a1d27] border border-black/[0.07] dark:border-white/[0.07] p-6 ${className}`}>
+    <section className={`bg-white dark:bg-[#1a1a2e] border border-black/[0.07] dark:border-white/[0.07] p-6 ${className}`}>
       <div className="flex items-center justify-between mb-5">
         <h2 className="text-[10px] font-bold text-black/40 dark:text-white/40 uppercase tracking-[0.25em]">
           {title}
@@ -248,7 +248,7 @@ function DashboardContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#0f1117]">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#13131e]">
         <div className="flex flex-col items-center gap-4">
           <div className="w-8 h-8 border-2 border-[#2200CC] border-t-transparent rounded-full animate-spin" />
           <p className="text-xs text-black/40 dark:text-white/40 tracking-[0.2em] uppercase">Loading…</p>
@@ -259,7 +259,7 @@ function DashboardContent() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#0f1117]">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#13131e]">
         <div className="text-center space-y-3">
           <p className="text-red-500 text-sm">{error}</p>
           <button onClick={() => window.location.reload()}
@@ -293,10 +293,10 @@ function DashboardContent() {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0f1117] transition-colors duration-300">
+    <div className="min-h-screen bg-gray-50 dark:bg-[#13131e] transition-colors duration-300">
 
       {/* ── Header ────────────────────────────────────────────────────────── */}
-      <header className="bg-white dark:bg-[#0f1117] border-b border-black/[0.07] dark:border-white/[0.07] sticky top-0 z-20">
+      <header className="bg-white dark:bg-[#13131e] border-b border-black/[0.07] dark:border-white/[0.07] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-black dark:text-white text-lg font-bold tracking-widest uppercase">Tvara</span>
@@ -338,7 +338,7 @@ function DashboardContent() {
         {/* ── Stats row ───────────────────────────────────────────────────── */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {stats.map(stat => (
-            <div key={stat.label} className="bg-white dark:bg-[#1a1d27] border border-black/[0.07] dark:border-white/[0.07] p-5">
+            <div key={stat.label} className="bg-white dark:bg-[#1a1a2e] border border-black/[0.07] dark:border-white/[0.07] p-5">
               <p className="font-display text-black dark:text-white text-[clamp(28px,4vw,44px)] leading-none tracking-tight">
                 {stat.value}
                 {stat.unit && <span className="text-lg ml-1 text-black/40 dark:text-white/40">{stat.unit}</span>}

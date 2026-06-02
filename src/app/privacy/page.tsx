@@ -9,8 +9,8 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-black text-white">
       <nav className="flex items-center justify-between px-8 py-6 border-b border-white/10">
-        <Link href="/" className="text-white text-xl font-bold tracking-widest uppercase">
-          Tvara
+        <Link href="/">
+          <img src="/logo.png" alt="Tvara" className="h-10 w-auto invert mix-blend-screen" />
         </Link>
         <Link href="/login" className="text-white/50 hover:text-white text-sm transition-colors">
           Sign in
@@ -81,7 +81,7 @@ export default function PrivacyPage() {
 
       <footer className="border-t border-white/10 py-8 px-8">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <span className="text-white/30 text-xs tracking-widest uppercase">Tvara</span>
+          <img src="/logo.png" alt="Tvara" className="h-6 w-auto invert mix-blend-screen opacity-60" />
           <div className="flex items-center gap-6">
             <Link href="/terms" className="text-white/30 hover:text-white/60 text-xs transition-colors">Terms</Link>
             <span className="text-white/20 text-xs">© {new Date().getFullYear()}</span>

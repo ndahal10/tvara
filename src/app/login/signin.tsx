@@ -172,12 +172,12 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black transition-colors duration-300 flex flex-col">
+    <div className="min-h-screen bg-white dark:bg-[#13131e] transition-colors duration-300 flex flex-col">
 
       {/* Nav */}
       <nav className="flex items-center justify-between px-8 py-6">
-        <Link href="/" className="text-black dark:text-white text-xl font-bold tracking-widest uppercase">
-          Tvara
+        <Link href="/">
+          <img src="/logo.png" alt="Tvara" className="h-10 w-auto dark:invert dark:mix-blend-screen" />
         </Link>
         <div className="flex items-center gap-4">
           <ThemeToggle />

@@ -2,7 +2,7 @@
 
 **AI-powered adaptive running coach that generates personalized training plans from your run data.**
 
-🔗 **[your-vercel-url]**
+🔗 **[tvara-app.com](https://tvara-app.com)**
 
 ---
 

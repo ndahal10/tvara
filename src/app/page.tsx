@@ -16,7 +16,7 @@ export default function LandingPage() {
 
         {/* Nav */}
         <nav className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-8 py-6">
-          <span className="text-white text-xl font-bold tracking-widest uppercase">Tvara</span>
+          <img src="/logo.png" alt="Tvara" className="h-10 w-auto invert mix-blend-screen" />
           <div className="flex items-center gap-3">
             <Link
               href="/login"
@@ -134,6 +134,32 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ── About ────────────────────────────────────────────────────────────── */}
+      <section className="bg-[#F5F0E4] py-24 px-8 md:px-16">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-16 md:gap-24">
+          <div className="flex-shrink-0">
+            <h2 className="font-display text-[#1a0a0a] text-[clamp(48px,7vw,96px)] leading-[0.95] tracking-tight uppercase">
+              WHY<br />TVARA<br />EXISTS
+            </h2>
+          </div>
+
+          <div className="flex-1 flex flex-col justify-center gap-6 text-[#1a0a0a]/70 text-base leading-relaxed max-w-xl">
+            <p>
+              Tvara started with a 10K. No training, no base fitness — just a race entry and the assumption that any app would figure out the rest.
+            </p>
+            <p>
+              They didn&apos;t. Every app started at 2 miles when I couldn&apos;t run one. None of them asked how the run actually felt. They had a plan, and I was expected to fit it.
+            </p>
+            <p>
+              So I built something that works the other way around. Tvara adapts to where you are — not where a generic plan assumes you should be. It asks how you feel. It adjusts. It meets you at mile one and stays with you through the finish line.
+            </p>
+            <p className="text-[#1a0a0a] font-semibold">
+              For beginners finding their first mile. For serious runners who want real insight. One place that grows with you.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* ── Community ────────────────────────────────────────────────────────── */}
       <section className="bg-black py-20 px-8 md:px-16">
         <div className="max-w-4xl mx-auto">
@@ -181,7 +207,7 @@ export default function LandingPage() {
       {/* ── Footer ───────────────────────────────────────────────────────────── */}
       <footer className="bg-black border-t border-white/10 py-8 px-8">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <span className="text-white/30 text-xs tracking-widest uppercase">Tvara</span>
+          <img src="/logo.png" alt="Tvara" className="h-6 w-auto invert mix-blend-screen opacity-60" />
           <div className="flex items-center gap-6">
             <Link href="/privacy" className="text-white/30 hover:text-white/60 text-xs transition-colors">
               Privacy
