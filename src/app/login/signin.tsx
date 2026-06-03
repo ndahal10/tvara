@@ -152,6 +152,8 @@ export default function Login() {
     } catch (err: unknown) {
       setError(formatError(err instanceof Error ? err.message : 'Something went wrong.'));
       setLoading(false);
+    } finally {
+      setLoading(false);
     }
   };
 
