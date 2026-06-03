@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ResponsiveContainer,
   LineChart,
@@ -170,6 +171,13 @@ function EmptyState({ heading, sub, cta }: { heading: string; sub: string; cta?:
 function DashboardContent() {
   const { user } = useAuth();
   const { theme } = useTheme();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push('/login');
+  };
 
   const [plan, setPlan]                         = useState<TrainingPlan | null>(null);
   const [profile, setProfile]                   = useState<UserProfile | null>(null);
@@ -313,6 +321,12 @@ function DashboardContent() {
           )}
           <div className="flex items-center gap-3">
             <ThemeToggle />
+            <button
+              onClick={handleSignOut}
+              className="text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white text-xs font-medium tracking-wide transition-colors"
+            >
+              Sign out
+            </button>
             <Link
               href="/log"
               className="bg-[#8d0b0b] hover:bg-[#6b0808] text-white text-xs font-bold tracking-widest uppercase px-5 py-2.5 transition-colors"
