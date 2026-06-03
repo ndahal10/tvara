@@ -63,7 +63,7 @@ async function handler(req: NextRequest) {
   let prescription;
   try {
     const response = await anthropic.messages.parse({
-      model: "claude-opus-4-6",
+      model: "claude-sonnet-4-6",
       max_tokens: 1024,
       system,
       messages: [{ role: "user", content: user }],
