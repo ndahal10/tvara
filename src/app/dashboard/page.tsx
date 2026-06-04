@@ -297,6 +297,7 @@ function DashboardContent() {
     { label: 'Miles this week', value: milesThisWeek > 0 ? milesThisWeek.toFixed(1) : '—', unit: milesThisWeek > 0 ? 'mi' : '' },
     { label: 'Runs logged',     value: logs.length > 0 ? String(logs.length) : '—',         unit: '' },
     { label: 'Best pace',       value: bestPace != null ? formatPace(bestPace) : '—',        unit: bestPace != null ? '/mi' : '' },
+    { label: 'Longest run',     value: longestRun != null ? longestRun.toFixed(1) : '—',     unit: longestRun != null ? 'mi' : '' },
     { label: 'Total time',      value: totalHours > 0 ? totalHours.toFixed(1) : '—',         unit: totalHours > 0 ? 'hr' : '' },
   ];
 

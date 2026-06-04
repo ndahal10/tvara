@@ -31,6 +31,12 @@ function formatPace(minsPerMile: number): string {
   return `${m}:${s}`;
 }
 
+function formatDuration(mins: number): string {
+  const m = Math.floor(mins);
+  const s = Math.round((mins - m) * 60).toString().padStart(2, '0');
+  return `${m}:${s}`;
+}
+
 function parsePace(value: string): number | undefined {
   if (!value.trim()) return undefined;
   const [minsStr, secsStr] = value.split(':');
@@ -38,6 +44,18 @@ function parsePace(value: string): number | undefined {
     const mins = parseInt(minsStr, 10);
     const secs = parseInt(secsStr, 10);
     if (!isNaN(mins) && !isNaN(secs)) return mins + secs / 60;
+  }
+  const decimal = parseFloat(value);
+  return isNaN(decimal) ? undefined : decimal;
+}
+
+function parseDuration(value: string): number | undefined {
+  if (!value.trim()) return undefined;
+  const [minsStr, secsStr] = value.split(':');
+  if (secsStr !== undefined) {
+    const mins = parseInt(minsStr, 10);
+    const secs = parseInt(secsStr, 10);
+    if (!isNaN(mins) && !isNaN(secs) && secs < 60) return mins + secs / 60;
   }
   const decimal = parseFloat(value);
   return isNaN(decimal) ? undefined : decimal;
@@ -121,7 +139,7 @@ function runToForm(run: RunLogRow): RunFormFields {
   return {
     date: run.date,
     distanceMiles: String(run.distanceMiles),
-    durationMinutes: String(run.durationMinutes),
+    durationMinutes: formatDuration(run.durationMinutes),
     averagePaceMinsPerMile: run.averagePaceMinsPerMile != null ? formatPace(run.averagePaceMinsPerMile) : '',
     averageHeartRate: run.averageHeartRate != null ? String(run.averageHeartRate) : '',
     maxHeartRate: run.maxHeartRate != null ? String(run.maxHeartRate) : '',
@@ -150,11 +168,11 @@ function RunEditForm({ run, onSave, onCancel }: {
     setFieldErrors({});
 
     const distanceMiles = parseFloat(form.distanceMiles);
-    const durationMinutes = parseFloat(form.durationMinutes);
+    const durationMinutes = parseDuration(form.durationMinutes);
     const errs: Record<string, string> = {};
     if (!form.date) errs.date = 'Required';
     if (isNaN(distanceMiles) || distanceMiles <= 0) errs.distanceMiles = 'Required';
-    if (isNaN(durationMinutes) || durationMinutes <= 0) errs.durationMinutes = 'Required';
+    if (!durationMinutes || durationMinutes <= 0) errs.durationMinutes = 'Required';
     if (Object.keys(errs).length) { setFieldErrors(errs); return; }
 
     const averagePaceMinsPerMile = parsePace(form.averagePaceMinsPerMile);
@@ -182,7 +200,7 @@ function RunEditForm({ run, onSave, onCancel }: {
 
       if (dbError) throw dbError;
 
-      onSave({ ...run, date: form.date, distanceMiles, durationMinutes, averagePaceMinsPerMile, averageHeartRate, maxHeartRate, cadence, notes });
+      onSave({ ...run, date: form.date, distanceMiles, durationMinutes: durationMinutes!, averagePaceMinsPerMile, averageHeartRate, maxHeartRate, cadence, notes });
     } catch {
       setError('Failed to save. Please try again.');
     } finally {
@@ -208,8 +226,8 @@ function RunEditForm({ run, onSave, onCancel }: {
             value={form.distanceMiles} onChange={e => setField('distanceMiles', e.target.value)}
             className={inputClass(fieldErrors.distanceMiles)} />
         </Field>
-        <Field label="Duration" hint="minutes" error={fieldErrors.durationMinutes}>
-          <input type="number" step="1" min="1" placeholder="28"
+        <Field label="Duration" hint="mm:ss" error={fieldErrors.durationMinutes}>
+          <input type="text" placeholder="28:30"
             value={form.durationMinutes} onChange={e => setField('durationMinutes', e.target.value)}
             className={inputClass(fieldErrors.durationMinutes)} />
         </Field>
@@ -301,7 +319,7 @@ function RunRow({ run, onUpdated, onDeleted }: {
             <span className="text-black dark:text-white font-display text-xl leading-none">
               {run.distanceMiles} <span className="text-sm font-sans text-black/40 dark:text-white/40">mi</span>
             </span>
-            <span className="text-sm text-black/50 dark:text-white/50">{run.durationMinutes} min</span>
+            <span className="text-sm text-black/50 dark:text-white/50">{formatDuration(run.durationMinutes)}</span>
             {run.averagePaceMinsPerMile != null && (
               <span className="text-sm text-black/50 dark:text-white/50">{formatPace(run.averagePaceMinsPerMile)} /mi</span>
             )}
@@ -345,6 +363,8 @@ interface ProfileFormFields {
   heightIn: string;
   weightLbs: string;
   raceGoalDistance: string;
+  preferredRunTime: string;
+  terrainPreference: string;
 }
 
 // ─── Main page component ──────────────────────────────────────────────────────
@@ -354,6 +374,7 @@ function ProfilePage() {
 
   const [profileForm, setProfileForm] = useState<ProfileFormFields>({
     name: '', age: '', heightFt: '', heightIn: '0', weightLbs: '', raceGoalDistance: 'none',
+    preferredRunTime: '', terrainPreference: '',
   });
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const [profileSaving, setProfileSaving] = useState(false);
@@ -384,6 +405,8 @@ function ProfilePage() {
             heightIn: totalIn != null ? String(totalIn % 12) : '0',
             weightLbs: String(p.weight_lbs ?? ''),
             raceGoalDistance: p.race_goal_distance ?? 'none',
+            preferredRunTime: p.preferred_run_time ?? '',
+            terrainPreference: p.terrain_preference ?? '',
           });
         }
 
@@ -413,7 +436,7 @@ function ProfilePage() {
     const heightIn = parseInt(profileForm.heightIn, 10);
     const heightInches = profileForm.heightFt ? heightFt * 12 + (isNaN(heightIn) ? 0 : heightIn) : undefined;
 
-    const partial = UserProfileSchema.pick({ name: true, age: true, weightLbs: true, raceGoalDistance: true })
+    const partial = UserProfileSchema.pick({ name: true, age: true, weightLbs: true, raceGoalDistance: true, preferredRunTime: true, terrainPreference: true })
       .extend({ heightInches: UserProfileSchema.shape.heightInches })
       .safeParse({
         name: profileForm.name,
@@ -421,6 +444,8 @@ function ProfilePage() {
         weightLbs: parseFloat(profileForm.weightLbs),
         raceGoalDistance: profileForm.raceGoalDistance || undefined,
         heightInches,
+        preferredRunTime: profileForm.preferredRunTime || undefined,
+        terrainPreference: profileForm.terrainPreference || undefined,
       });
 
     if (!partial.success) {
@@ -439,6 +464,8 @@ function ProfilePage() {
         height_inches: partial.data.heightInches ?? null,
         weight_lbs: partial.data.weightLbs,
         race_goal_distance: partial.data.raceGoalDistance ?? null,
+        preferred_run_time: partial.data.preferredRunTime ?? null,
+        terrain_preference: partial.data.terrainPreference ?? null,
       }).eq('id', user!.id);
       if (error) throw error;
       setProfileSaved(true);
@@ -552,6 +579,32 @@ function ProfilePage() {
                 <option value="ultra" className="bg-white dark:bg-[#181510]">Ultra</option>
               </select>
             </Field>
+
+            <div className="grid grid-cols-2 gap-8">
+              <Field label="Preferred run time" hint="Optional">
+                <select value={profileForm.preferredRunTime}
+                  onChange={e => setProfileField('preferredRunTime', e.target.value)}
+                  className={selectClass()}>
+                  <option value="" className="bg-white dark:bg-[#181510]">No preference</option>
+                  <option value="morning" className="bg-white dark:bg-[#181510]">Morning</option>
+                  <option value="afternoon" className="bg-white dark:bg-[#181510]">Afternoon</option>
+                  <option value="evening" className="bg-white dark:bg-[#181510]">Evening</option>
+                  <option value="flexible" className="bg-white dark:bg-[#181510]">Flexible</option>
+                </select>
+              </Field>
+
+              <Field label="Terrain" hint="Optional">
+                <select value={profileForm.terrainPreference}
+                  onChange={e => setProfileField('terrainPreference', e.target.value)}
+                  className={selectClass()}>
+                  <option value="" className="bg-white dark:bg-[#181510]">No preference</option>
+                  <option value="road" className="bg-white dark:bg-[#181510]">Road</option>
+                  <option value="trail" className="bg-white dark:bg-[#181510]">Trail</option>
+                  <option value="treadmill" className="bg-white dark:bg-[#181510]">Treadmill</option>
+                  <option value="mixed" className="bg-white dark:bg-[#181510]">Mixed</option>
+                </select>
+              </Field>
+            </div>
 
             <div className="flex items-center gap-6 pt-2">
               <button type="submit" disabled={profileSaving}

@@ -8,6 +8,7 @@ import type { UserProfile, RunLog } from "@/lib/schemas";
 import { buildPrompt, PROMPT_VERSION } from "@/lib/prompts";
 import type { CalibrationPrescription } from "@/lib/schemas";
 import { withMetrics } from "@/lib/withMetrics";
+import { sanitizeUserText } from "@/lib/sanitize";
 
 // ─── Anthropic client ─────────────────────────────────────────────────────────
 
@@ -82,6 +83,8 @@ function mapProfile(row: any): UserProfile {
     raceGoalDistance: row.race_goal_distance ?? undefined,
     injuryHistory: row.injury_history ?? undefined,
     availabilityDays: row.availability_days,
+    preferredRunTime: row.preferred_run_time ?? undefined,
+    terrainPreference: row.terrain_preference ?? undefined,
   };
 }
 
@@ -97,6 +100,7 @@ function mapRunLog(row: any): RunLog {
     cadence: row.cadence ?? undefined,
     notes: row.notes ?? undefined,
     isCalibration: row.is_calibration ?? false,
+    energyLevel: row.energy_level ?? undefined,
   };
 }
 
@@ -177,8 +181,9 @@ async function handler(req: NextRequest) {
     average_heart_rate: log.averageHeartRate ?? null,
     max_heart_rate: log.maxHeartRate ?? null,
     cadence: log.cadence ?? null,
-    notes: log.notes ?? null,
+    notes: log.notes ? sanitizeUserText(log.notes) : null,
     is_calibration: isCalibration,
+    energy_level: log.energyLevel ?? null,
   });
 
   if (logError) {
@@ -215,7 +220,7 @@ async function handler(req: NextRequest) {
     const response = await anthropic.messages.parse({
       model: "claude-opus-4-6",
       max_tokens: 4096,
-      system,
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
       output_config: {
         format: zodOutputFormat(ClaudeOutputSchema),

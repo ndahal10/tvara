@@ -1,39 +1,16 @@
 import type { UserProfile, RunLog, CalibrationPrescription } from "@/lib/schemas";
+import { sanitizeUserText } from "@/lib/sanitize";
 
 // ─── Versioning ───────────────────────────────────────────────────────────────
-//
-// Every plan stored in Firestore records which version of this file produced it.
-// When you change the prompt, bump this version so you can tell old plans from
-// new ones without reading their content.
-//
-// Format is semver (major.minor.patch) to match the TrainingPlanSchema regex:
-//   major — structural change (different JSON shape, renamed fields)
-//   minor — meaningful wording change (different instructions, new context)
-//   patch — cosmetic fix (typo, formatting, no semantic change)
-//
-// "v1" would be readable but doesn't satisfy the schema's /^\d+\.\d+\.\d+$/
-// constraint, so we use "1.0.0" instead.
 
-export const PROMPT_VERSION = "1.3.0";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-//
-// buildPrompt returns two strings rather than one because the Anthropic API
-// takes system and user as separate parameters. Keeping them separate here
-// means the generate-plan route can pass them directly without splitting.
+export const PROMPT_VERSION = "1.4.0";
 
 export interface PromptPayload {
   system: string;
   user: string;
 }
 
-// ─── Log summariser ───────────────────────────────────────────────────────────
-//
-// Converts a raw array of RunLog entries into a compact paragraph Claude can
-// reason over. We compute averages rather than listing every run individually —
-// a list of 14 entries is noisy; averages are what actually drive plan design.
-// The full log array is still passed as a secondary block for Claude to
-// reference individual outlier sessions if needed.
+// ─── Utilities ────────────────────────────────────────────────────────────────
 
 function formatPace(minsPerMile: number): string {
   const m = Math.floor(minsPerMile);
@@ -41,10 +18,11 @@ function formatPace(minsPerMile: number): string {
   return `${m}:${s}`;
 }
 
+// ─── Log summariser ───────────────────────────────────────────────────────────
+
 function summariseLogs(logs: RunLog[]): string {
   if (logs.length === 0) return "No recent runs logged.";
 
-  // Sort chronologically for trend analysis (oldest → newest)
   const sorted = [...logs].sort((a, b) => a.date.localeCompare(b.date));
 
   const totalMiles = sorted.reduce((sum, l) => sum + l.distanceMiles, 0);
@@ -73,7 +51,12 @@ function summariseLogs(logs: RunLog[]): string {
       ? Math.round(cadenceEntries.reduce((sum, l) => sum + l.cadence!, 0) / cadenceEntries.length)
       : null;
 
-  // Infer weekly frequency from the date span of the logs
+  const energyEntries = sorted.filter((l) => l.energyLevel != null);
+  const avgEnergy =
+    energyEntries.length > 0
+      ? (energyEntries.reduce((sum, l) => sum + l.energyLevel!, 0) / energyEntries.length).toFixed(1)
+      : null;
+
   const dates = sorted.map((l) => l.date);
   const daySpan =
     (new Date(dates[dates.length - 1]).getTime() - new Date(dates[0]).getTime()) /
@@ -91,33 +74,25 @@ function summariseLogs(logs: RunLog[]): string {
 
   if (avgPace !== null) {
     lines.push(`Average pace: ${formatPace(avgPace)} min/mile`);
-
-    // Pace trend: compare oldest half vs newest half
     if (paceEntries.length >= 4) {
       const mid = Math.floor(paceEntries.length / 2);
       const olderAvg = paceEntries.slice(0, mid).reduce((s, l) => s + l.averagePaceMinsPerMile!, 0) / mid;
       const newerAvg = paceEntries.slice(mid).reduce((s, l) => s + l.averagePaceMinsPerMile!, 0) / (paceEntries.length - mid);
-      const diff = olderAvg - newerAvg; // positive = getting faster
+      const diff = olderAvg - newerAvg;
       if (Math.abs(diff) > 0.1) {
         lines.push(`Pace trend: ${diff > 0 ? "improving" : "slowing"} (~${Math.abs(diff).toFixed(1)} min/mile over the window)`);
       }
     }
   }
 
-  if (avgHR !== null) {
-    lines.push(`Average heart rate: ${avgHR} bpm`);
-  }
-  if (maxHR !== null) {
-    lines.push(`Peak heart rate recorded: ${maxHR} bpm`);
-  }
-  if (avgCadence !== null) {
-    lines.push(`Average cadence: ${avgCadence} spm`);
-  }
+  if (avgHR !== null) lines.push(`Average heart rate: ${avgHR} bpm`);
+  if (maxHR !== null) lines.push(`Peak heart rate recorded: ${maxHR} bpm`);
+  if (avgCadence !== null) lines.push(`Average cadence: ${avgCadence} spm`);
+  if (avgEnergy !== null) lines.push(`Average energy level reported: ${avgEnergy}/5`);
 
-  // Collect notes from recent runs to give Claude context on perceived effort
   const recentNotes = sorted
     .filter((l) => l.notes?.trim())
-    .slice(-3) // last 3 runs with notes
+    .slice(-3)
     .map((l) => `  ${l.date}: "${l.notes}"`);
   if (recentNotes.length > 0) {
     lines.push(`Recent run notes:\n${recentNotes.join("\n")}`);
@@ -127,9 +102,6 @@ function summariseLogs(logs: RunLog[]): string {
 }
 
 // ─── Individual log formatter ─────────────────────────────────────────────────
-//
-// Formats each log as a single readable line for the secondary block.
-// Omits optional fields if absent to keep the block concise.
 
 function formatLog(log: RunLog): string {
   const parts = [
@@ -140,28 +112,20 @@ function formatLog(log: RunLog): string {
 
   if (log.averagePaceMinsPerMile != null) {
     const mins = Math.floor(log.averagePaceMinsPerMile);
-    const secs = Math.round((log.averagePaceMinsPerMile - mins) * 60)
-      .toString()
-      .padStart(2, "0");
+    const secs = Math.round((log.averagePaceMinsPerMile - mins) * 60).toString().padStart(2, "0");
     parts.push(`${mins}:${secs}/mi`);
   }
 
   if (log.averageHeartRate != null) parts.push(`${log.averageHeartRate} bpm avg`);
   if (log.maxHeartRate != null) parts.push(`${log.maxHeartRate} bpm max`);
   if (log.cadence != null) parts.push(`${log.cadence} spm`);
-  if (log.notes) parts.push(`(${log.notes})`);
+  if (log.energyLevel != null) parts.push(`energy ${log.energyLevel}/5`);
+  if (log.notes) parts.push(`(${sanitizeUserText(log.notes)})`);
 
   return parts.join(" | ");
 }
 
-// ─── buildPrompt ──────────────────────────────────────────────────────────────
-
 // ─── buildCalibrationPrompt ───────────────────────────────────────────────────
-//
-// Generates a single-run prescription for a brand-new user. The run is always
-// easy-effort and sized to the runner's current fitness — 0.5–1 mile for
-// beginners/low-mileage runners, scaling up for more experienced runners.
-// The goal is baseline data collection, not a workout.
 
 export function buildCalibrationPrompt(profile: UserProfile): PromptPayload {
   const system = `You are an expert running coach designing a calibration run for a \
@@ -193,7 +157,7 @@ tempo effort, or race pace for a calibration run.`;
       : "general fitness";
 
   const injuryNote = profile.injuryHistory?.trim()
-    ? `Injury history: ${profile.injuryHistory}`
+    ? `Injury history: ${sanitizeUserText(profile.injuryHistory)}`
     : "No reported injuries.";
 
   const bmiCalib = profile.heightInches
@@ -210,6 +174,8 @@ tempo effort, or race pace for a calibration run.`;
 - Fitness level: ${profile.fitnessLevel}
 - Current weekly mileage: ${profile.weeklyMileageMiles} miles/week
 - Race goal: ${goal}
+- Preferred run time: ${profile.preferredRunTime ?? "no preference"}
+- Terrain preference: ${profile.terrainPreference ?? "no preference"}
 - ${injuryNote}
 
 Respond with the JSON calibration prescription only.`;
@@ -218,9 +184,6 @@ Respond with the JSON calibration prescription only.`;
 }
 
 // ─── buildPredictionReasoningPrompt ──────────────────────────────────────────
-//
-// Lean prompt — numbers are pre-computed by lib/vdot.ts. Claude's only job is
-// to assess confidence and write bullet-point reasoning the athlete can act on.
 
 export function buildPredictionReasoningPrompt(
   profile: UserProfile,
@@ -297,7 +260,8 @@ Respond with the JSON confidence assessment only.`;
 export function buildPrompt(
   profile: UserProfile,
   recentLogs: RunLog[],
-  calibration?: { prescription: CalibrationPrescription; runDate: string }
+  calibration?: { prescription: CalibrationPrescription; runDate: string },
+  feedback?: { rating: number; notes?: string }
 ): PromptPayload {
   const system = `You are an expert running coach with deep knowledge of periodisation, \
 injury prevention, and training load management. You generate personalised weekly \
@@ -322,8 +286,7 @@ No intro sentence, no closing sentence — bullets only.>
 }
 
 Constraints:
-- Include exactly ${profile.availabilityDays} run/activity days and fill the remaining \
-days as rest.
+- The athlete profile specifies how many days per week are available — use exactly that many run/activity days and fill the rest as rest days.
 - Do not exceed a 10% increase over the athlete's current weekly mileage.
 - If injury history is present, avoid workouts that stress the affected area.
 - The plan covers one week (7 days total, dayOfWeek 1 through 7).`;
@@ -335,13 +298,17 @@ days as rest.
 
   const injuryNote =
     profile.injuryHistory?.trim()
-      ? `Injury history: ${profile.injuryHistory}`
+      ? `Injury history: ${sanitizeUserText(profile.injuryHistory)}`
       : "No reported injuries.";
 
   const calibrationBlock = calibration
     ? `\n## Calibration Run Context\nOn ${calibration.runDate}, this athlete completed a prescribed calibration run (${calibration.prescription.distanceMiles} mi easy). ` +
       `The prescription was: "${calibration.prescription.description}". ` +
       `Treat the actual performance data from that run as their true baseline — it is more reliable than self-reported fitness level.\n`
+    : "";
+
+  const feedbackBlock = feedback
+    ? `\n## Previous Plan Feedback\nRating: ${feedback.rating}/5${feedback.notes ? ` — "${feedback.notes}"` : ""}.\nAdjust volume, intensity, and session types accordingly.\n`
     : "";
 
   const bmi = profile.heightInches
@@ -359,9 +326,11 @@ days as rest.
 - Fitness level: ${profile.fitnessLevel}
 - Current weekly mileage: ${profile.weeklyMileageMiles} miles
 - Available training days per week: ${profile.availabilityDays}
+- Preferred run time: ${profile.preferredRunTime ?? "no preference"}
+- Terrain preference: ${profile.terrainPreference ?? "no preference"}
 - Race goal: ${goal}
 - ${injuryNote}
-${calibrationBlock}
+${calibrationBlock}${feedbackBlock}
 ## Recent Training Summary (last ${recentLogs.length} run${recentLogs.length !== 1 ? "s" : ""})
 ${summariseLogs(recentLogs)}
 

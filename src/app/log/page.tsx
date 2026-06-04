@@ -27,6 +27,18 @@ function parsePace(value: string): number | undefined {
   return isNaN(decimal) ? undefined : decimal;
 }
 
+function parseDuration(value: string): number | undefined {
+  if (!value.trim()) return undefined;
+  const [minsStr, secsStr] = value.split(':');
+  if (secsStr !== undefined) {
+    const mins = parseInt(minsStr, 10);
+    const secs = parseInt(secsStr, 10);
+    if (!isNaN(mins) && !isNaN(secs) && secs < 60) return mins + secs / 60;
+  }
+  const decimal = parseFloat(value);
+  return isNaN(decimal) ? undefined : decimal;
+}
+
 function parseReasoning(text: string): string[] | null {
   const lines = text.split('\n').map(l => l.replace(/^[•\-]\s*/, '').trim()).filter(Boolean);
   return lines.length > 1 ? lines : null;
@@ -111,7 +123,95 @@ function Nav({ right }: { right?: React.ReactNode }) {
 
 // ─── Plan view (shown after successful submission) ────────────────────────────
 
-function PlanView({ plan, remaining, onReset }: { plan: TrainingPlan; remaining: number | null; onReset: () => void }) {
+const FEELING_LABELS: Record<number, string> = {
+  1: 'Too hard', 2: 'A bit much', 3: 'Just right', 4: 'Could do more', 5: 'Too easy',
+};
+
+function FeedbackWidget({ session }: { session: { access_token: string } }) {
+  const [rating, setRating] = useState<number | null>(null);
+  const [notes, setNotes] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSubmit() {
+    if (!rating) return;
+    setSaving(true);
+    setError('');
+    try {
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ rating, notes: notes.trim() || undefined }),
+      });
+      if (!res.ok) throw new Error();
+      setSubmitted(true);
+    } catch {
+      setError('Failed to save feedback — please try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (submitted) {
+    return (
+      <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tracking-widest uppercase">
+        Thanks for the feedback
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-[10px] font-bold text-black/40 dark:text-white/40 uppercase tracking-[0.25em]">
+        How does this plan feel?
+      </p>
+      <div className="flex gap-2">
+        {[1, 2, 3, 4, 5].map(n => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setRating(rating === n ? null : n)}
+            title={FEELING_LABELS[n]}
+            className={`flex-1 py-2.5 text-sm font-bold border transition-colors ${
+              rating === n
+                ? 'border-[#8d0b0b] bg-[#8d0b0b]/10 text-[#8d0b0b]'
+                : 'border-black/10 dark:border-white/10 text-black/40 dark:text-white/40 hover:border-black/30 dark:hover:border-white/30'
+            }`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      {rating && (
+        <p className="text-[10px] text-black/40 dark:text-white/40 tracking-wide">{FEELING_LABELS[rating]}</p>
+      )}
+      {rating && (
+        <>
+          <textarea
+            rows={2}
+            placeholder="Anything specific? (optional)"
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            maxLength={500}
+            className="w-full bg-transparent border-b border-black/20 dark:border-white/20 focus:border-[#8d0b0b] px-0 py-2.5 text-black dark:text-white text-sm outline-none transition-colors placeholder-black/25 dark:placeholder-white/20 resize-none"
+          />
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={saving}
+            className="text-[10px] font-bold text-[#8d0b0b] hover:text-[#6b0808] disabled:opacity-40 uppercase tracking-[0.2em] transition-colors"
+          >
+            {saving ? 'Saving…' : 'Submit feedback'}
+          </button>
+        </>
+      )}
+      {error && <p className="text-xs text-red-500 dark:text-red-400 tracking-wide">{error}</p>}
+    </div>
+  );
+}
+
+function PlanView({ plan, remaining, session, onReset }: { plan: TrainingPlan; remaining: number | null; session: { access_token: string }; onReset: () => void }) {
   const [expanded, setExpanded] = useState(false);
 
   const totalMiles = plan.weeklyPlan.filter(r => r.distanceMiles != null).reduce((s, r) => s + (r.distanceMiles ?? 0), 0);
@@ -223,6 +323,9 @@ function PlanView({ plan, remaining, onReset }: { plan: TrainingPlan; remaining:
           )}
         </div>
 
+        {/* Feedback */}
+        <FeedbackWidget session={session} />
+
         {/* CTAs */}
         <div className="flex flex-col gap-3 pt-2">
           <Link href="/dashboard"
@@ -251,6 +354,7 @@ interface FormFields {
   maxHeartRate: string;
   cadence: string;
   notes: string;
+  energyLevel: string;
 }
 
 const EMPTY_FORM: FormFields = {
@@ -262,6 +366,7 @@ const EMPTY_FORM: FormFields = {
   maxHeartRate: '',
   cadence: '',
   notes: '',
+  energyLevel: '',
 };
 
 type RateLimitError = { kind: 'burst' } | { kind: 'daily'; resetsIn: number };
@@ -278,6 +383,7 @@ function LogForm() {
   const [rateLimit, setRateLimit]     = useState<RateLimitError | null>(null);
   const [plan, setPlan]               = useState<TrainingPlan | null>(null);
   const [remaining, setRemaining]     = useState<number | null>(null);
+  const [session, setSession]         = useState<{ access_token: string } | null>(null);
 
   useEffect(() => {
     if (prefilledDistance) setForm(prev => ({ ...prev, distanceMiles: prefilledDistance }));
@@ -301,12 +407,13 @@ function LogForm() {
     const payload = {
       date: form.date,
       distanceMiles: parseFloat(form.distanceMiles),
-      durationMinutes: parseFloat(form.durationMinutes),
+      durationMinutes: parseDuration(form.durationMinutes),
       ...(form.averagePaceMinsPerMile && { averagePaceMinsPerMile: parsePace(form.averagePaceMinsPerMile) }),
       ...(form.averageHeartRate       && { averageHeartRate: parseInt(form.averageHeartRate, 10) }),
       ...(form.maxHeartRate           && { maxHeartRate: parseInt(form.maxHeartRate, 10) }),
       ...(form.cadence                && { cadence: parseInt(form.cadence, 10) }),
       ...(form.notes                  && { notes: form.notes }),
+      ...(form.energyLevel            && { energyLevel: parseInt(form.energyLevel, 10) }),
     };
 
     const result = RunLogSchema.safeParse(payload);
@@ -318,14 +425,14 @@ function LogForm() {
     }
 
     const supabase = createClient();
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { setApiError('You must be signed in to log a run.'); return; }
+    const { data: { session: authSession } } = await supabase.auth.getSession();
+    if (!authSession) { setApiError('You must be signed in to log a run.'); return; }
 
     setSubmitting(true);
     try {
       const res = await fetch('/api/log', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authSession.access_token}` },
         body: JSON.stringify({ ...result.data, ...(isCalibration && { isCalibration: true }) }),
       });
       const data = await res.json();
@@ -347,6 +454,7 @@ function LogForm() {
       }
       setPlan(data.plan);
       setRemaining(data.remainingGenerationsToday ?? null);
+      setSession(authSession);
     } catch {
       setApiError('Network error. Please check your connection and try again.');
     } finally {
@@ -354,7 +462,7 @@ function LogForm() {
     }
   }
 
-  if (plan) return <PlanView plan={plan} remaining={remaining} onReset={handleReset} />;
+  if (plan && session) return <PlanView plan={plan} remaining={remaining} session={session} onReset={handleReset} />;
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#181510] transition-colors duration-300">
@@ -418,8 +526,8 @@ function LogForm() {
                 value={form.distanceMiles} onChange={e => setField('distanceMiles', e.target.value)}
                 className={inputClass(fieldErrors.distanceMiles)} />
             </Field>
-            <Field label="Duration" hint="minutes" error={fieldErrors.durationMinutes}>
-              <input type="number" step="1" min="1" placeholder="28" required
+            <Field label="Duration" hint="mm:ss" error={fieldErrors.durationMinutes}>
+              <input type="text" placeholder="28:30" required
                 value={form.durationMinutes} onChange={e => setField('durationMinutes', e.target.value)}
                 className={inputClass(fieldErrors.durationMinutes)} />
             </Field>
@@ -461,6 +569,28 @@ function LogForm() {
 
           {/* 03 — Notes */}
           <SectionLabel number="03" title="Notes" />
+
+          <Field label="Energy level" hint="Optional">
+            <div className="flex gap-3 pt-1">
+              {[1, 2, 3, 4, 5].map(n => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setField('energyLevel', form.energyLevel === String(n) ? '' : String(n))}
+                  className={`flex-1 py-2.5 text-sm font-bold border transition-colors ${
+                    form.energyLevel === String(n)
+                      ? 'border-[#8d0b0b] bg-[#8d0b0b]/10 text-[#8d0b0b]'
+                      : 'border-black/10 dark:border-white/10 text-black/40 dark:text-white/40 hover:border-black/30 dark:hover:border-white/30'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <p className="flex justify-between mt-1.5 text-[10px] text-black/25 dark:text-white/25">
+              <span>exhausted</span><span>peak</span>
+            </p>
+          </Field>
 
           <Field label="How did it feel?" hint="Optional" error={fieldErrors.notes}>
             <textarea rows={3} placeholder="Legs felt heavy in the first mile, found my stride after…"

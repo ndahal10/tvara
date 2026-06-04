@@ -15,6 +15,7 @@ function CalibrationContent() {
   const [prescription, setPrescription] = useState<CalibrationPrescription | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -63,7 +64,7 @@ function CalibrationContent() {
     }
 
     load();
-  }, [user, router]);
+  }, [user, router, retryKey]);
 
   if (loading) {
     return (
@@ -82,7 +83,7 @@ function CalibrationContent() {
         <div className="max-w-sm w-full text-center space-y-4">
           <p className="text-red-600 dark:text-red-400 text-sm">{error}</p>
           <button
-            onClick={() => { setError(''); setLoading(true); }}
+            onClick={() => { setError(''); setLoading(true); setRetryKey(k => k + 1); }}
             className="px-4 py-2 bg-[#8d0b0b] text-white text-sm rounded-lg hover:bg-[#6b0808]"
           >
             Try again

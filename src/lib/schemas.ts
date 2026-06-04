@@ -31,6 +31,7 @@ export const RunLogSchema = z.object({
   cadence: z.number().int().positive().optional(),
   notes: z.string().max(500).optional(),
   isCalibration: z.boolean().optional(),
+  energyLevel: z.number().int().min(1).max(5).optional(),
 });
 
 export type RunLog = z.infer<typeof RunLogSchema>;
@@ -95,6 +96,8 @@ export const UserProfileSchema = z.object({
     .optional(),
   injuryHistory: z.string().max(1000).optional(),
   availabilityDays: z.number().int().min(1).max(7),
+  preferredRunTime: z.enum(["morning", "afternoon", "evening", "flexible"]).optional(),
+  terrainPreference: z.enum(["road", "trail", "treadmill", "mixed"]).optional(),
 });
 
 export type UserProfile = z.infer<typeof UserProfileSchema>;
@@ -173,3 +176,11 @@ export const TrainingPlanSchema = z.object({
 });
 
 export type TrainingPlan = z.infer<typeof TrainingPlanSchema>;
+
+// ─── PlanFeedback ─────────────────────────────────────────────────────────────
+
+export const PlanFeedbackSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  notes: z.string().max(500).optional(),
+});
+export type PlanFeedback = z.infer<typeof PlanFeedbackSchema>;

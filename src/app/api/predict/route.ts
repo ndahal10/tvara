@@ -15,6 +15,7 @@ import {
   formatPacePerMile,
 } from "@/lib/vdot";
 import { withMetrics } from "@/lib/withMetrics";
+import { sanitizeUserText } from "@/lib/sanitize";
 
 const anthropic = new Anthropic();
 const DAILY_PREDICTION_LIMIT = 3;
@@ -45,6 +46,8 @@ function mapProfile(row: any): UserProfile {
     raceGoalDistance: row.race_goal_distance ?? undefined,
     injuryHistory: row.injury_history ?? undefined,
     availabilityDays: row.availability_days,
+    preferredRunTime: row.preferred_run_time ?? undefined,
+    terrainPreference: row.terrain_preference ?? undefined,
   };
 }
 
@@ -60,6 +63,7 @@ function mapRunLog(row: any): RunLog {
     cadence: row.cadence ?? undefined,
     notes: row.notes ?? undefined,
     isCalibration: row.is_calibration ?? false,
+    energyLevel: row.energy_level ?? undefined,
   };
 }
 
@@ -105,7 +109,8 @@ async function handler(req: NextRequest) {
     );
   }
 
-  const { feelingLevel, feelingNote } = parsed.data;
+  const feelingLevel = parsed.data.feelingLevel;
+  const feelingNote = parsed.data.feelingNote ? sanitizeUserText(parsed.data.feelingNote) : undefined;
 
   // ── Rate limit ────────────────────────────────────────────────────────────────
   const today = new Date().toISOString().slice(0, 10);
@@ -181,9 +186,9 @@ async function handler(req: NextRequest) {
 
   try {
     const response = await anthropic.messages.parse({
-      model: "claude-opus-4-6",
+      model: "claude-sonnet-4-6",
       max_tokens: 512,
-      system,
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
       output_config: { format: zodOutputFormat(PredictionReasoningSchema) },
     });

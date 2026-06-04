@@ -39,7 +39,7 @@ export function predictRaceTime(vdot: number, distanceMiles: number): number {
     const mid = (lo + hi) / 2;
     const computed = vo2AtVelocity(distMeters / mid) / percentVO2MaxAtTime(mid);
     if (Math.abs(computed - vdot) < 0.001) return mid;
-    computed > vdot ? (lo = mid) : (hi = mid);
+    if (computed > vdot) lo = mid; else hi = mid;
   }
 
   return (lo + hi) / 2;

@@ -38,6 +38,10 @@ body {
   transition: background 0.3s ease, color 0.3s ease;
 }
 
+button, [role="button"] {
+  cursor: pointer;
+}
+
 /* ── Landing page entrance animations ── */
 @keyframes slide-down {
   from { opacity: 0; transform: translateY(-24px); }

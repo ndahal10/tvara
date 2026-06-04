@@ -35,6 +35,8 @@ function mapProfile(row: any): UserProfile {
     raceGoalDistance: row.race_goal_distance ?? undefined,
     injuryHistory: row.injury_history ?? undefined,
     availabilityDays: row.availability_days,
+    preferredRunTime: row.preferred_run_time ?? undefined,
+    terrainPreference: row.terrain_preference ?? undefined,
   };
 }
 
@@ -67,7 +69,7 @@ async function handler(req: NextRequest) {
     const response = await anthropic.messages.parse({
       model: "claude-sonnet-4-6",
       max_tokens: 1024,
-      system,
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
       output_config: {
         format: zodOutputFormat(CalibrationPrescriptionSchema),
