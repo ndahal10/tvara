@@ -10,8 +10,8 @@ import { CalibrationPrescriptionSchema } from "@/lib/schemas";
 // only when saving to the DB.
 const CalibrationOutputSchema = z.object({
   distanceMiles: z.number().positive().max(10),
-  description: z.string().max(600).catch(({ input }) => String(input).slice(0, 600)),
-  whatToTrack: z.string().max(300).catch(({ input }) => String(input).slice(0, 300)),
+  description: z.string().max(1200),
+  whatToTrack: z.string().max(600),
 });
 import type { UserProfile } from "@/lib/schemas";
 import { buildCalibrationPrompt } from "@/lib/prompts";

@@ -6,7 +6,7 @@ import { PredictionRequestSchema, PredictionReasoningSchema } from "@/lib/schema
 import { z } from "zod";
 
 const PredictionOutputSchema = PredictionReasoningSchema.extend({
-  reasoning: z.string().max(600).catch(({ input }) => String(input).slice(0, 600)),
+  reasoning: z.string().max(1200),
 });
 import type { UserProfile, RunLog } from "@/lib/schemas";
 import { buildPredictionReasoningPrompt } from "@/lib/prompts";
