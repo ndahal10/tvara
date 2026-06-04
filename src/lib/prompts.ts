@@ -14,7 +14,7 @@ import type { UserProfile, RunLog, CalibrationPrescription } from "@/lib/schemas
 // "v1" would be readable but doesn't satisfy the schema's /^\d+\.\d+\.\d+$/
 // constraint, so we use "1.0.0" instead.
 
-export const PROMPT_VERSION = "1.2.0";
+export const PROMPT_VERSION = "1.3.0";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 //
@@ -196,11 +196,17 @@ tempo effort, or race pace for a calibration run.`;
     ? `Injury history: ${profile.injuryHistory}`
     : "No reported injuries.";
 
+  const bmiCalib = profile.heightInches
+    ? (profile.weightLbs / (profile.heightInches ** 2) * 703).toFixed(1)
+    : null;
+
   const user = `Prescribe a calibration run for this new runner.
 
 ## Athlete Profile
 - Age: ${profile.age}
 - Gender: ${profile.gender === "prefer_not_to_say" ? "not specified" : profile.gender.replace("_", " ")}
+- Height: ${profile.heightInches ? `${Math.floor(profile.heightInches / 12)}'${profile.heightInches % 12}"` : "not specified"}
+- Weight: ${profile.weightLbs} lbs${bmiCalib ? ` (BMI ${bmiCalib})` : ""}
 - Fitness level: ${profile.fitnessLevel}
 - Current weekly mileage: ${profile.weeklyMileageMiles} miles/week
 - Race goal: ${goal}
@@ -338,13 +344,18 @@ days as rest.
       `Treat the actual performance data from that run as their true baseline — it is more reliable than self-reported fitness level.\n`
     : "";
 
+  const bmi = profile.heightInches
+    ? (profile.weightLbs / (profile.heightInches ** 2) * 703).toFixed(1)
+    : null;
+
   const user = `Generate a one-week training plan for the following athlete.
 
 ## Athlete Profile
 - Name: ${profile.name}
 - Age: ${profile.age}
 - Gender: ${profile.gender === "prefer_not_to_say" ? "not specified" : profile.gender.replace("_", " ")}
-- Weight: ${profile.weightLbs} lbs
+- Height: ${profile.heightInches ? `${Math.floor(profile.heightInches / 12)}'${profile.heightInches % 12}"` : "not specified"}
+- Weight: ${profile.weightLbs} lbs${bmi ? ` (BMI ${bmi})` : ""}
 - Fitness level: ${profile.fitnessLevel}
 - Current weekly mileage: ${profile.weeklyMileageMiles} miles
 - Available training days per week: ${profile.availabilityDays}

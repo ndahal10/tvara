@@ -97,8 +97,10 @@ const todayDow = (() => { const d = new Date().getDay(); return d === 0 ? 7 : d;
 function mapProfile(row: any): UserProfile {
   return {
     name: row.name, age: row.age, gender: row.gender,
+    heightInches: row.height_inches ?? undefined,
     weightLbs: row.weight_lbs, fitnessLevel: row.fitness_level,
     weeklyMileageMiles: row.weekly_mileage_miles,
+    raceGoalDistance: row.race_goal_distance ?? undefined,
     injuryHistory: row.injury_history ?? undefined,
     availabilityDays: row.availability_days,
   };
@@ -319,17 +321,28 @@ function DashboardContent() {
               Hey, {profile.name}
             </span>
           )}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <ThemeToggle />
+            <Link
+              href="/profile"
+              title="Profile"
+              className="w-8 h-8 flex items-center justify-center text-black/35 dark:text-white/35 hover:text-black dark:hover:text-white transition-colors rounded-sm hover:bg-black/5 dark:hover:bg-white/5"
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle cx="8" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.5"/>
+                <path d="M2.5 13.5c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+            </Link>
+            <div className="w-px h-4 bg-black/10 dark:bg-white/10 mx-1" />
             <button
               onClick={handleSignOut}
-              className="text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white text-xs font-medium tracking-wide transition-colors"
+              className="text-black/35 dark:text-white/35 hover:text-black dark:hover:text-white text-[11px] font-medium tracking-wide transition-colors px-1"
             >
               Sign out
             </button>
             <Link
               href="/log"
-              className="bg-[#8d0b0b] hover:bg-[#6b0808] text-white text-xs font-bold tracking-widest uppercase px-5 py-2.5 transition-colors"
+              className="ml-1 bg-[#8d0b0b] hover:bg-[#6b0808] text-white text-[11px] font-bold tracking-widest uppercase px-4 py-2 transition-colors"
             >
               + LOG RUN
             </Link>

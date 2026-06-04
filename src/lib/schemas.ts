@@ -86,6 +86,7 @@ export const UserProfileSchema = z.object({
   name: z.string().min(1).max(100),
   age: z.number().int().min(13).max(100),
   gender: z.enum(["male", "female", "non_binary", "prefer_not_to_say"]),
+  heightInches: z.number().int().min(36).max(96).optional(),
   weightLbs: z.number().positive(),
   fitnessLevel: z.enum(["beginner", "intermediate", "advanced", "elite"]),
   weeklyMileageMiles: z.number().min(0).max(150),

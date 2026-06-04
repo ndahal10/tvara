@@ -73,6 +73,8 @@ interface FormFields {
   name: string;
   age: string;
   gender: string;
+  heightFt: string;
+  heightIn: string;
   weightLbs: string;
   fitnessLevel: string;
   weeklyMileageMiles: string;
@@ -85,6 +87,8 @@ const EMPTY_FORM: FormFields = {
   name: '',
   age: '',
   gender: '',
+  heightFt: '',
+  heightIn: '0',
   weightLbs: '',
   fitnessLevel: '',
   weeklyMileageMiles: '',
@@ -112,10 +116,15 @@ function OnboardingForm() {
     setError('');
     setFieldErrors({});
 
+    const heightFt = parseInt(form.heightFt, 10);
+    const heightIn = parseInt(form.heightIn, 10);
+    const heightInches = form.heightFt ? heightFt * 12 + (isNaN(heightIn) ? 0 : heightIn) : undefined;
+
     const payload = {
       name: form.name,
       age: parseInt(form.age, 10),
       gender: form.gender,
+      heightInches,
       weightLbs: parseFloat(form.weightLbs),
       fitnessLevel: form.fitnessLevel,
       weeklyMileageMiles: parseFloat(form.weeklyMileageMiles),
@@ -142,9 +151,11 @@ function OnboardingForm() {
         name: result.data.name,
         age: result.data.age,
         gender: result.data.gender,
+        height_inches: result.data.heightInches ?? null,
         weight_lbs: result.data.weightLbs,
         fitness_level: result.data.fitnessLevel,
         weekly_mileage_miles: result.data.weeklyMileageMiles,
+        race_goal_distance: result.data.raceGoalDistance ?? null,
         injury_history: result.data.injuryHistory ?? null,
         availability_days: result.data.availabilityDays,
       });
@@ -232,6 +243,35 @@ function OnboardingForm() {
               />
             </Field>
           </div>
+
+          <Field label="Height" hint="Optional" error={fieldErrors.heightFt || fieldErrors.heightInches}>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="relative">
+                <input
+                  type="number"
+                  min="3"
+                  max="8"
+                  placeholder="5"
+                  value={form.heightFt}
+                  onChange={(e) => setField('heightFt', e.target.value)}
+                  className={inputClass(fieldErrors.heightFt)}
+                />
+                <span className="absolute right-0 bottom-2.5 text-black/30 dark:text-white/30 text-xs">ft</span>
+              </div>
+              <div className="relative">
+                <input
+                  type="number"
+                  min="0"
+                  max="11"
+                  placeholder="10"
+                  value={form.heightIn}
+                  onChange={(e) => setField('heightIn', e.target.value)}
+                  className={inputClass()}
+                />
+                <span className="absolute right-0 bottom-2.5 text-black/30 dark:text-white/30 text-xs">in</span>
+              </div>
+            </div>
+          </Field>
 
           <Field label="Gender" error={fieldErrors.gender}>
             <select

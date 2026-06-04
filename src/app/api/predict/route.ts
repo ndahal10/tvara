@@ -38,9 +38,11 @@ function mapProfile(row: any): UserProfile {
     name: row.name,
     age: row.age,
     gender: row.gender,
+    heightInches: row.height_inches ?? undefined,
     weightLbs: row.weight_lbs,
     fitnessLevel: row.fitness_level,
     weeklyMileageMiles: row.weekly_mileage_miles,
+    raceGoalDistance: row.race_goal_distance ?? undefined,
     injuryHistory: row.injury_history ?? undefined,
     availabilityDays: row.availability_days,
   };
