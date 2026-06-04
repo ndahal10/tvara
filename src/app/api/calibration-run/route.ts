@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
 import { adminClient } from "@/lib/supabase/admin";
 import { CalibrationPrescriptionSchema } from "@/lib/schemas";
+
+// Looser schema for Claude output — no .max() so Zod never rejects a slightly
+// long string and leaves parsed_output undefined. The strict schema is used
+// only when saving to the DB.
+const CalibrationOutputSchema = z.object({
+  distanceMiles: z.number().positive().max(10),
+  description: z.string().max(600).catch(({ input }) => String(input).slice(0, 600)),
+  whatToTrack: z.string().max(300).catch(({ input }) => String(input).slice(0, 300)),
+});
 import type { UserProfile } from "@/lib/schemas";
 import { buildCalibrationPrompt } from "@/lib/prompts";
 import { withMetrics } from "@/lib/withMetrics";
@@ -68,11 +78,11 @@ async function handler(req: NextRequest) {
   try {
     const response = await anthropic.messages.parse({
       model: "claude-sonnet-4-6",
-      max_tokens: 1024,
+      max_tokens: 2048,
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
       output_config: {
-        format: zodOutputFormat(CalibrationPrescriptionSchema),
+        format: zodOutputFormat(CalibrationOutputSchema),
       },
     });
 

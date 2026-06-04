@@ -17,8 +17,10 @@ const anthropic = new Anthropic();
 // ─── Claude output schema ─────────────────────────────────────────────────────
 
 const ClaudeOutputSchema = z.object({
-  weeklyPlan: z.array(PlannedRunSchema),
-  reasoning: z.string(),
+  weeklyPlan: z.array(PlannedRunSchema.extend({
+    description: z.string().max(300).catch(({ input }) => String(input).slice(0, 300)),
+  })),
+  reasoning: z.string().max(2000).catch(({ input }) => String(input).slice(0, 2000)),
 });
 
 // ─── Rate limiter ─────────────────────────────────────────────────────────────

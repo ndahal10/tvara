@@ -3,6 +3,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { adminClient } from "@/lib/supabase/admin";
 import { PredictionRequestSchema, PredictionReasoningSchema } from "@/lib/schemas";
+import { z } from "zod";
+
+const PredictionOutputSchema = PredictionReasoningSchema.extend({
+  reasoning: z.string().max(600).catch(({ input }) => String(input).slice(0, 600)),
+});
 import type { UserProfile, RunLog } from "@/lib/schemas";
 import { buildPredictionReasoningPrompt } from "@/lib/prompts";
 import {
@@ -190,7 +195,7 @@ async function handler(req: NextRequest) {
       max_tokens: 512,
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
-      output_config: { format: zodOutputFormat(PredictionReasoningSchema) },
+      output_config: { format: zodOutputFormat(PredictionOutputSchema) },
     });
 
     if (response.stop_reason === "refusal" || !response.parsed_output) {
