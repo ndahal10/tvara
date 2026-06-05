@@ -115,7 +115,7 @@ export async function generateAndSavePlan(
   );
 
   const response = await anthropic.messages.parse({
-    model: "claude-opus-4-6",
+    model: "claude-sonnet-4-6",
     max_tokens: 4096,
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: user }],

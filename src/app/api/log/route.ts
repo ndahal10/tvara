@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminClient } from "@/lib/supabase/admin";
-import { RunLogSchema } from "@/lib/schemas";
+import { RunLogSchema, TrainingPlanSchema } from "@/lib/schemas";
 import { withMetrics } from "@/lib/withMetrics";
 import { sanitizeUserText } from "@/lib/sanitize";
 import {
@@ -76,11 +76,66 @@ async function handler(req: NextRequest) {
     );
   }
 
-  // ── Step 4: Daily plan limit check ──────────────────────────────────────────
+  // ── Step 4: Detect duplicate run log (same user + date + distance + duration) ─
+  const { data: existingRunLog } = await adminClient
+    .from("run_logs")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("date", log.date)
+    .eq("distance_miles", log.distanceMiles)
+    .eq("duration_minutes", log.durationMinutes)
+    .limit(1)
+    .maybeSingle();
+
+  const isNewLog = !existingRunLog;
+
+  // ── Step 5: Daily plan limit check ──────────────────────────────────────────
   const today = new Date().toISOString().slice(0, 10);
   const { allowed, remaining } = await checkDailyPlanLimit(userId, today);
 
   if (!allowed) {
+    // Recovery path: if the user hit the limit due to a network timeout on a previous
+    // attempt, return the plan that was already generated rather than a 429.
+    const { data: planRow } = await adminClient
+      .from("training_plans")
+      .select("weekly_plan, reasoning, generated_at, prompt_version")
+      .eq("user_id", userId)
+      .eq("is_active", true)
+      .gte("created_at", `${today}T00:00:00Z`)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (planRow) {
+      const parsed = TrainingPlanSchema.safeParse({
+        weeklyPlan: planRow.weekly_plan,
+        reasoning: planRow.reasoning,
+        generatedAt: planRow.generated_at,
+        promptVersion: planRow.prompt_version,
+      });
+      if (parsed.success) {
+        if (isNewLog) {
+          await adminClient.from("run_logs").insert({
+            user_id: userId,
+            date: log.date,
+            distance_miles: log.distanceMiles,
+            duration_minutes: log.durationMinutes,
+            average_pace_mins_per_mile: log.averagePaceMinsPerMile ?? null,
+            average_heart_rate: log.averageHeartRate ?? null,
+            max_heart_rate: log.maxHeartRate ?? null,
+            cadence: log.cadence ?? null,
+            notes: log.notes ? sanitizeUserText(log.notes) : null,
+            is_calibration: isCalibration,
+            energy_level: log.energyLevel ?? null,
+          });
+        }
+        return NextResponse.json(
+          { savedLog: log, plan: parsed.data, remainingGenerationsToday: 0 },
+          { status: 201 }
+        );
+      }
+    }
+
     const now = new Date();
     const midnight = new Date(`${today}T24:00:00Z`);
     const secondsUntilReset = Math.ceil((midnight.getTime() - now.getTime()) / 1000);
@@ -91,27 +146,29 @@ async function handler(req: NextRequest) {
     );
   }
 
-  // ── Step 5: Save run log ─────────────────────────────────────────────────────
-  const { error: logError } = await adminClient.from("run_logs").insert({
-    user_id: userId,
-    date: log.date,
-    distance_miles: log.distanceMiles,
-    duration_minutes: log.durationMinutes,
-    average_pace_mins_per_mile: log.averagePaceMinsPerMile ?? null,
-    average_heart_rate: log.averageHeartRate ?? null,
-    max_heart_rate: log.maxHeartRate ?? null,
-    cadence: log.cadence ?? null,
-    notes: log.notes ? sanitizeUserText(log.notes) : null,
-    is_calibration: isCalibration,
-    energy_level: log.energyLevel ?? null,
-  });
+  // ── Step 6: Save run log (skip if duplicate from a previous attempt) ─────────
+  if (isNewLog) {
+    const { error: logError } = await adminClient.from("run_logs").insert({
+      user_id: userId,
+      date: log.date,
+      distance_miles: log.distanceMiles,
+      duration_minutes: log.durationMinutes,
+      average_pace_mins_per_mile: log.averagePaceMinsPerMile ?? null,
+      average_heart_rate: log.averageHeartRate ?? null,
+      max_heart_rate: log.maxHeartRate ?? null,
+      cadence: log.cadence ?? null,
+      notes: log.notes ? sanitizeUserText(log.notes) : null,
+      is_calibration: isCalibration,
+      energy_level: log.energyLevel ?? null,
+    });
 
-  if (logError) {
-    console.error("run_logs insert failed:", logError.message);
-    return NextResponse.json({ error: "Failed to save run log" }, { status: 500 });
+    if (logError) {
+      console.error("run_logs insert failed:", logError.message);
+      return NextResponse.json({ error: "Failed to save run log" }, { status: 500 });
+    }
   }
 
-  // ── Step 6: Generate and save plan ──────────────────────────────────────────
+  // ── Step 7: Generate and save plan ──────────────────────────────────────────
   let plan;
   try {
     plan = await generateAndSavePlan(userId);

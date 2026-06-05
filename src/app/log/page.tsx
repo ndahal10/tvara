@@ -602,9 +602,14 @@ function LogForm() {
           <div className="pt-4">
             <button type="submit" disabled={submitting || rateLimit?.kind === 'daily'}
               className="w-full bg-[#8d0b0b] hover:bg-[#6b0808] disabled:opacity-40 text-white font-display text-2xl tracking-widest uppercase py-5 transition-colors duration-200">
-              {submitting ? 'SAVING…' : 'LOG RUN'}
+              {submitting ? 'GENERATING PLAN…' : 'LOG RUN'}
             </button>
-            {remaining !== null && (
+            {submitting && (
+              <p className="text-black/40 dark:text-white/35 text-xs tracking-[0.15em] text-center mt-4 uppercase">
+                Building your training plan — this takes about 20 seconds
+              </p>
+            )}
+            {!submitting && remaining !== null && (
               <p className="text-black/25 dark:text-white/20 text-xs tracking-[0.15em] text-center mt-4 uppercase">
                 {remaining} plan generation{remaining !== 1 ? 's' : ''} remaining today
               </p>
