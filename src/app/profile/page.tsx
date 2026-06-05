@@ -10,7 +10,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 
 // ─── Strava section ───────────────────────────────────────────────────────────
 
-function StravaSection({ userId }: { userId: string }) {
+function StravaSection({ userId, onNewRuns }: { userId: string; onNewRuns: () => void }) {
   const [connected, setConnected]     = useState<boolean | null>(null);
   const [lastSynced, setLastSynced]   = useState<string | null>(null);
   const [syncing, setSyncing]         = useState(false);
@@ -55,7 +55,13 @@ function StravaSection({ userId }: { userId: string }) {
         setSyncMsg('Already up to date');
       } else {
         const runsPart = `${n} new run${n === 1 ? '' : 's'} imported`;
-        setSyncMsg(data.planGenerated ? `${runsPart} — plan updated` : runsPart);
+        const suffix = data.planGenerated
+          ? ' — plan updated'
+          : data.planLimitReached
+          ? ' — plan limit reached for today'
+          : '';
+        setSyncMsg(`${runsPart}${suffix}`);
+        onNewRuns();
       }
       setLastSynced(new Date().toISOString());
     } catch (err) {
@@ -749,7 +755,18 @@ function ProfilePage() {
         </section>
 
         {/* ── 03 Integrations ──────────────────────────────────────────── */}
-        <StravaSection userId={user!.id} />
+        <StravaSection
+          userId={user!.id}
+          onNewRuns={async () => {
+            const supabase = createClient();
+            const { data } = await supabase
+              .from('run_logs')
+              .select('*')
+              .eq('user_id', user!.id)
+              .order('date', { ascending: false });
+            setRuns((data ?? []).map(mapRow));
+          }}
+        />
 
       </div>
     </div>

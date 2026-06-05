@@ -106,6 +106,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
 
   // Regenerate the training plan if new runs came in and the daily limit allows.
   let planGenerated = false;
+  let planLimitReached = false;
   if (imported > 0) {
     const today = new Date().toISOString().slice(0, 10);
     const { allowed } = await checkDailyPlanLimit(userId, today);
@@ -117,10 +118,12 @@ async function handler(req: NextRequest): Promise<NextResponse> {
         console.error('[strava/sync] plan generation failed:', err instanceof Error ? err.message : String(err));
         // Non-fatal — runs were imported successfully, plan generation can be retried by logging a run.
       }
+    } else {
+      planLimitReached = true;
     }
   }
 
-  return NextResponse.json({ imported, planGenerated });
+  return NextResponse.json({ imported, planGenerated, planLimitReached });
 }
 
 export const POST = withMetrics('/api/strava/sync', handler);

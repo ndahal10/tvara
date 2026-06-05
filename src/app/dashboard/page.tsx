@@ -199,6 +199,7 @@ function DashboardContent() {
   const [sessionToken, setSessionToken]         = useState<string | null>(null);
   const [feedbackRating, setFeedbackRating]     = useState<number | null>(null);
   const [feedbackDone, setFeedbackDone]         = useState(false);
+  const [activePlanId, setActivePlanId]         = useState<string | null>(null);
 
   const userId = user!.id;
 
@@ -233,7 +234,17 @@ function DashboardContent() {
           supabase.auth.getSession(),
         ]);
         if (profileRes.data)  setProfile(mapProfile(profileRes.data));
-        if (planRes.data)     setPlan(mapPlan(planRes.data));
+        if (planRes.data) {
+          setPlan(mapPlan(planRes.data));
+          setActivePlanId(planRes.data.id);
+          // Check if feedback was already submitted for this plan (survives page reload).
+          const { data: fb } = await supabase
+            .from('plan_feedback')
+            .select('id')
+            .eq('plan_id', planRes.data.id)
+            .maybeSingle();
+          if (fb) setFeedbackDone(true);
+        }
         if (predRes.data)     setLatestPrediction(mapPrediction(predRes.data));
         setLogs((logsRes.data ?? []).map(mapRunLog).reverse());
 
@@ -282,7 +293,10 @@ function DashboardContent() {
           supabase2.from('run_logs').select('*').eq('user_id', userId)
             .order('date', { ascending: false }).limit(10),
         ]);
-        if (planRes.data) setPlan(mapPlan(planRes.data));
+        if (planRes.data) {
+          setPlan(mapPlan(planRes.data));
+          setActivePlanId(planRes.data.id);
+        }
         setLogs((logsRes.data ?? []).map(mapRunLog).reverse());
       }
 
@@ -290,9 +304,12 @@ function DashboardContent() {
       if (n === 0) {
         setStravaBanner({ ok: true, msg: 'Already up to date.' });
       } else {
+        const runsPart = `${n} new run${n === 1 ? '' : 's'} imported`;
         const msg = data.planGenerated
-          ? `${n} new run${n === 1 ? '' : 's'} imported — plan updated.`
-          : `${n} new run${n === 1 ? '' : 's'} imported.`;
+          ? `${runsPart} — plan updated.`
+          : data.planLimitReached
+          ? `${runsPart} — plan limit reached for today.`
+          : `${runsPart}.`;
         setStravaBanner({ ok: true, msg });
       }
     } catch (err) {
