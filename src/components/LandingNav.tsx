@@ -12,12 +12,10 @@ export default function LandingNav() {
   }, [open]);
 
   return (
-    /* Single fixed wrapper that owns both the nav bar and the overlay */
-    <div className="fixed inset-0 z-50 pointer-events-none">
-
-      {/* Overlay */}
+    <>
+      {/* Overlay — sits below the nav bar, above page content */}
       {open && (
-        <div className="absolute inset-0 bg-black pointer-events-auto flex flex-col items-center justify-center gap-10">
+        <div className="fixed inset-0 z-40 bg-black flex flex-col items-center justify-center gap-10">
           {[
             { label: 'About',          href: '/#about' },
             { label: 'Request Access', href: '/login?mode=signup' },
@@ -36,8 +34,8 @@ export default function LandingNav() {
         </div>
       )}
 
-      {/* Nav bar — always on top */}
-      <nav className="animate-slide-down absolute top-0 left-0 right-0 pointer-events-auto flex items-center justify-between px-8 py-5">
+      {/* Nav bar — always on top of the overlay */}
+      <nav className="animate-slide-down fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 py-5">
         <Link href="/" onClick={() => setOpen(false)}>
           <img src="/logo.png" alt="Tvara" className="h-16 w-auto" />
         </Link>
@@ -53,7 +51,6 @@ export default function LandingNav() {
           <span className={`block w-10 h-[3px] transition-all duration-300 origin-center ${open ? 'bg-white -rotate-45 -translate-y-3' : 'bg-[#1a0a0a]'}`} />
         </button>
       </nav>
-
-    </div>
+    </>
   );
 }

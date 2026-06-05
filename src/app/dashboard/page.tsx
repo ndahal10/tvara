@@ -193,6 +193,12 @@ function DashboardContent() {
   const [feelingLevel, setFeelingLevel]         = useState(3);
   const [feelingNote, setFeelingNote]           = useState('');
   const [planExpanded, setPlanExpanded]         = useState(false);
+  const [stravaBanner, setStravaBanner]         = useState<{ ok: boolean; msg: string } | null>(null);
+  const [stravaConnected, setStravaConnected]   = useState<boolean | null>(null);
+  const [stravaSyncing, setStravaSyncing]       = useState(false);
+  const [sessionToken, setSessionToken]         = useState<string | null>(null);
+  const [feedbackRating, setFeedbackRating]     = useState<number | null>(null);
+  const [feedbackDone, setFeedbackDone]         = useState(false);
 
   const userId = user!.id;
 
@@ -202,10 +208,21 @@ function DashboardContent() {
   const tooltipBorder = theme === 'dark' ? '#2e3347' : '#e5e7eb';
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('strava') === 'connected') {
+      setStravaBanner({ ok: true, msg: 'Strava connected. Go to your profile to sync runs.' });
+      router.replace('/dashboard');
+    } else if (params.get('strava_error')) {
+      setStravaBanner({ ok: false, msg: 'Could not connect Strava. Please try again.' });
+      router.replace('/dashboard');
+    }
+  }, [router]);
+
+  useEffect(() => {
     async function fetchData() {
       try {
         const supabase = createClient();
-        const [profileRes, planRes, logsRes, predRes] = await Promise.all([
+        const [profileRes, planRes, logsRes, predRes, sessionRes] = await Promise.all([
           supabase.from('profiles').select('*').eq('id', userId).single(),
           supabase.from('training_plans').select('*').eq('user_id', userId).eq('is_active', true)
             .order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -213,11 +230,24 @@ function DashboardContent() {
             .order('date', { ascending: false }).limit(10),
           supabase.from('race_predictions').select('*').eq('user_id', userId)
             .order('created_at', { ascending: false }).limit(1).maybeSingle(),
+          supabase.auth.getSession(),
         ]);
         if (profileRes.data)  setProfile(mapProfile(profileRes.data));
         if (planRes.data)     setPlan(mapPlan(planRes.data));
         if (predRes.data)     setLatestPrediction(mapPrediction(predRes.data));
         setLogs((logsRes.data ?? []).map(mapRunLog).reverse());
+
+        const token = sessionRes.data.session?.access_token;
+        if (token) setSessionToken(token);
+        if (token) {
+          const stravaRes = await fetch('/api/strava/status', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (stravaRes.ok) {
+            const stravaData = await stravaRes.json();
+            setStravaConnected(stravaData.connected);
+          }
+        }
       } catch (err) {
         console.error('Dashboard fetch failed:', err);
         setError('Failed to load your data. Please refresh.');
@@ -227,6 +257,64 @@ function DashboardContent() {
     }
     fetchData();
   }, [userId]);
+
+  async function handleStravaSync() {
+    setStravaSyncing(true);
+    try {
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const res = await fetch('/api/strava/sync', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Sync failed');
+
+      if (data.imported > 0) {
+        setFeedbackRating(null);
+        setFeedbackDone(false);
+        // Refetch logs and plan so the dashboard reflects the new data.
+        const supabase2 = createClient();
+        const [planRes, logsRes] = await Promise.all([
+          supabase2.from('training_plans').select('*').eq('user_id', userId).eq('is_active', true)
+            .order('created_at', { ascending: false }).limit(1).maybeSingle(),
+          supabase2.from('run_logs').select('*').eq('user_id', userId)
+            .order('date', { ascending: false }).limit(10),
+        ]);
+        if (planRes.data) setPlan(mapPlan(planRes.data));
+        setLogs((logsRes.data ?? []).map(mapRunLog).reverse());
+      }
+
+      const n = data.imported as number;
+      if (n === 0) {
+        setStravaBanner({ ok: true, msg: 'Already up to date.' });
+      } else {
+        const msg = data.planGenerated
+          ? `${n} new run${n === 1 ? '' : 's'} imported — plan updated.`
+          : `${n} new run${n === 1 ? '' : 's'} imported.`;
+        setStravaBanner({ ok: true, msg });
+      }
+    } catch (err) {
+      setStravaBanner({ ok: false, msg: err instanceof Error ? err.message : 'Sync failed.' });
+    } finally {
+      setStravaSyncing(false);
+    }
+  }
+
+  async function handleFeedback(rating: number) {
+    if (feedbackDone) return;
+    setFeedbackRating(rating);
+    setFeedbackDone(true);
+    if (!sessionToken) return;
+    try {
+      await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
+        body: JSON.stringify({ rating }),
+      });
+    } catch { /* non-fatal */ }
+  }
 
   async function handleGetPrediction(e: React.FormEvent) {
     e.preventDefault();
@@ -341,6 +429,20 @@ function DashboardContent() {
             >
               Sign out
             </button>
+            {stravaConnected && (
+              <button
+                onClick={handleStravaSync}
+                disabled={stravaSyncing}
+                title="Sync runs from Strava"
+                className="ml-1 border border-black/15 dark:border-white/15 hover:border-[#8d0b0b] disabled:opacity-40 text-black/50 dark:text-white/50 hover:text-[#8d0b0b] text-[11px] font-bold tracking-widest uppercase px-4 py-2 transition-colors flex items-center gap-1.5"
+              >
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={stravaSyncing ? 'animate-spin' : ''}>
+                  <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                  <path d="M21 3v5h-5" />
+                </svg>
+                {stravaSyncing ? 'SYNCING…' : 'STRAVA'}
+              </button>
+            )}
             <Link
               href="/log"
               className="ml-1 bg-[#8d0b0b] hover:bg-[#6b0808] text-white text-[11px] font-bold tracking-widest uppercase px-4 py-2 transition-colors"
@@ -352,6 +454,34 @@ function DashboardContent() {
       </header>
 
       <main className="max-w-7xl mx-auto px-8 py-8 space-y-5">
+
+        {/* ── Strava connect nudge ────────────────────────────────────────── */}
+        {stravaConnected === false && (
+          <div className="border border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#211d17] px-5 py-3 flex items-center justify-between">
+            <span className="text-sm text-black/60 dark:text-white/60">Connect Strava to auto-import your runs.</span>
+            <a href="/api/strava/connect"
+              className="text-[11px] font-bold text-[#8d0b0b] hover:text-[#6b0808] uppercase tracking-widest ml-4 whitespace-nowrap transition-colors">
+              Connect →
+            </a>
+          </div>
+        )}
+
+        {/* ── Strava banner ───────────────────────────────────────────────── */}
+        {stravaBanner && (
+          <div className={`px-5 py-3 flex items-center justify-between border ${
+            stravaBanner.ok
+              ? 'border-emerald-400/30 bg-emerald-50 dark:bg-emerald-900/10'
+              : 'border-red-400/30 bg-red-50 dark:bg-red-900/10'
+          }`}>
+            <span className={`text-sm ${stravaBanner.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+              {stravaBanner.msg}
+            </span>
+            <button onClick={() => setStravaBanner(null)}
+              className="text-xs text-black/30 dark:text-white/30 hover:text-black dark:hover:text-white ml-4 transition-colors">
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* ── Profile nudge ───────────────────────────────────────────────── */}
         {!profile && (
@@ -472,6 +602,42 @@ function DashboardContent() {
                     })()}
                   </div>
                 )}
+
+                {/* Plan feedback */}
+                <div className="mt-4 pt-4 border-t border-black/[0.06] dark:border-white/[0.06]">
+                  {feedbackDone ? (
+                    <p className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-[0.2em]">
+                      Thanks for the feedback
+                    </p>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      <span className="text-[10px] font-bold text-black/30 dark:text-white/30 uppercase tracking-[0.2em] whitespace-nowrap">
+                        Plan feel?
+                      </span>
+                      {[
+                        { n: 1, label: 'Too hard' },
+                        { n: 2, label: 'A bit much' },
+                        { n: 3, label: 'Just right' },
+                        { n: 4, label: 'Could do more' },
+                        { n: 5, label: 'Too easy' },
+                      ].map(({ n, label }) => (
+                        <button
+                          key={n}
+                          type="button"
+                          title={label}
+                          onClick={() => handleFeedback(n)}
+                          className={`flex-1 py-1.5 text-xs font-bold border transition-colors ${
+                            feedbackRating === n
+                              ? 'border-[#8d0b0b] bg-[#8d0b0b]/10 text-[#8d0b0b]'
+                              : 'border-black/10 dark:border-white/10 text-black/40 dark:text-white/40 hover:border-black/30 dark:hover:border-white/30'
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </Panel>
             ) : (
               <Panel title="This week's plan">

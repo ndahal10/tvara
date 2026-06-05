@@ -47,10 +47,12 @@ export async function middleware(request: NextRequest) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
   const supabaseWs = supabaseUrl.replace('https://', 'wss://')
+  const isDev = process.env.NODE_ENV === 'development'
 
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    // 'unsafe-eval' is required by Next.js React Refresh in dev; omitted in production.
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
     `connect-src 'self' ${supabaseUrl} ${supabaseWs}`,
     "frame-src 'none'",
     "font-src 'self'",

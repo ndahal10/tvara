@@ -1,57 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
 import { adminClient } from "@/lib/supabase/admin";
-import { RunLogSchema, PlannedRunSchema, TrainingPlanSchema } from "@/lib/schemas";
-import type { UserProfile, RunLog } from "@/lib/schemas";
-import { buildPrompt, PROMPT_VERSION } from "@/lib/prompts";
-import type { CalibrationPrescription } from "@/lib/schemas";
+import { RunLogSchema } from "@/lib/schemas";
 import { withMetrics } from "@/lib/withMetrics";
 import { sanitizeUserText } from "@/lib/sanitize";
-
-// ─── Anthropic client ─────────────────────────────────────────────────────────
-
-const anthropic = new Anthropic();
-
-// ─── Claude output schema ─────────────────────────────────────────────────────
-
-const ClaudeOutputSchema = z.object({
-  weeklyPlan: z.array(PlannedRunSchema.extend({ description: z.string().max(600) })),
-  reasoning: z.string().max(4000),
-});
-
-// ─── Rate limiter ─────────────────────────────────────────────────────────────
-//
-// Daily limit is derived by counting training_plans rows created today for the
-// user — no separate counter table needed.
-
-const DAILY_PLAN_LIMIT = 5;
-
-async function checkDailyPlanLimit(
-  userId: string,
-  today: string
-): Promise<{ allowed: boolean; remaining: number }> {
-  const { count, error } = await adminClient
-    .from("training_plans")
-    .select("*", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .gte("created_at", `${today}T00:00:00Z`)
-    .lt("created_at", `${today}T24:00:00Z`);
-
-  if (error) throw error;
-
-  const current = count ?? 0;
-  if (current >= DAILY_PLAN_LIMIT) {
-    return { allowed: false, remaining: 0 };
-  }
-  return { allowed: true, remaining: DAILY_PLAN_LIMIT - current };
-}
+import {
+  checkDailyPlanLimit,
+  generateAndSavePlan,
+  DAILY_PLAN_LIMIT,
+} from "@/lib/planGeneration";
 
 // ─── Auth helper ──────────────────────────────────────────────────────────────
-//
-// Verifies the Supabase JWT from the Authorization header.
-// Uses the admin client so no cookies are required in API routes.
 
 async function getVerifiedUserId(req: NextRequest): Promise<string | null> {
   const authHeader = req.headers.get("Authorization");
@@ -66,42 +24,6 @@ async function getVerifiedUserId(req: NextRequest): Promise<string | null> {
     console.error("getUser failed:", err instanceof Error ? err.message : String(err));
     return null;
   }
-}
-
-// ─── Row → domain type mappers ────────────────────────────────────────────────
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapProfile(row: any): UserProfile {
-  return {
-    name: row.name,
-    age: row.age,
-    gender: row.gender,
-    heightInches: row.height_inches ?? undefined,
-    weightLbs: row.weight_lbs,
-    fitnessLevel: row.fitness_level,
-    weeklyMileageMiles: row.weekly_mileage_miles,
-    raceGoalDistance: row.race_goal_distance ?? undefined,
-    injuryHistory: row.injury_history ?? undefined,
-    availabilityDays: row.availability_days,
-    preferredRunTime: row.preferred_run_time ?? undefined,
-    terrainPreference: row.terrain_preference ?? undefined,
-  };
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapRunLog(row: any): RunLog {
-  return {
-    date: row.date,
-    distanceMiles: row.distance_miles,
-    durationMinutes: row.duration_minutes,
-    averagePaceMinsPerMile: row.average_pace_mins_per_mile ?? undefined,
-    averageHeartRate: row.average_heart_rate ?? undefined,
-    maxHeartRate: row.max_heart_rate ?? undefined,
-    cadence: row.cadence ?? undefined,
-    notes: row.notes ?? undefined,
-    isCalibration: row.is_calibration ?? false,
-    energyLevel: row.energy_level ?? undefined,
-  };
 }
 
 // ─── POST /api/log ────────────────────────────────────────────────────────────
@@ -140,10 +62,10 @@ async function handler(req: NextRequest) {
   const log = parsed.data;
   const isCalibration = log.isCalibration === true;
 
-  // ── Step 3: Fetch profile ────────────────────────────────────────────────────
+  // ── Step 3: Verify profile exists ────────────────────────────────────────────
   const { data: profileRow, error: profileError } = await adminClient
     .from("profiles")
-    .select("*")
+    .select("id")
     .eq("id", userId)
     .single();
 
@@ -153,8 +75,6 @@ async function handler(req: NextRequest) {
       { status: 422 }
     );
   }
-
-  const profile = mapProfile(profileRow);
 
   // ── Step 4: Daily plan limit check ──────────────────────────────────────────
   const today = new Date().toISOString().slice(0, 10);
@@ -191,97 +111,16 @@ async function handler(req: NextRequest) {
     return NextResponse.json({ error: "Failed to save run log" }, { status: 500 });
   }
 
-  // ── Step 6: Fetch last 14 logs for the prompt ────────────────────────────────
-  const { data: logRows } = await adminClient
-    .from("run_logs")
-    .select("*")
-    .eq("user_id", userId)
-    .order("date", { ascending: false })
-    .limit(14);
-
-  const recentLogs = (logRows ?? []).map(mapRunLog);
-  const logsForPrompt = recentLogs.length > 0 ? recentLogs : [log];
-
-  const calibrationLog = recentLogs.find((l) => l.isCalibration);
-  const calibrationContext =
-    calibrationLog && profileRow.calibration_prescription
-      ? {
-          prescription: profileRow.calibration_prescription as CalibrationPrescription,
-          runDate: calibrationLog.date,
-        }
-      : undefined;
-
-  const { system, user } = buildPrompt(profile, logsForPrompt, calibrationContext);
-
-  // ── Step 7: Call Claude ──────────────────────────────────────────────────────
-  let claudeOutput: z.infer<typeof ClaudeOutputSchema>;
-
+  // ── Step 6: Generate and save plan ──────────────────────────────────────────
+  let plan;
   try {
-    const response = await anthropic.messages.parse({
-      model: "claude-opus-4-6",
-      max_tokens: 4096,
-      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: user }],
-      output_config: {
-        format: zodOutputFormat(ClaudeOutputSchema),
-      },
-    });
-
-    if (response.stop_reason === "refusal") {
-      return NextResponse.json({ error: "Plan generation was refused" }, { status: 422 });
-    }
-
-    if (!response.parsed_output) {
-      return NextResponse.json(
-        { error: "Claude returned an empty response — please try again" },
-        { status: 502 }
-      );
-    }
-
-    claudeOutput = response.parsed_output;
+    plan = await generateAndSavePlan(userId);
   } catch (err) {
-    console.error("Claude call failed:", err instanceof Error ? err.message : String(err));
+    console.error("Plan generation failed:", err instanceof Error ? err.message : String(err));
     return NextResponse.json(
       { error: "Plan generation failed — please try again" },
       { status: 502 }
     );
-  }
-
-  // ── Step 8: Validate the full plan ──────────────────────────────────────────
-  const planResult = TrainingPlanSchema.safeParse({
-    ...claudeOutput,
-    generatedAt: new Date().toISOString(),
-    promptVersion: PROMPT_VERSION,
-  });
-
-  if (!planResult.success) {
-    console.error("Plan failed validation:", planResult.error.issues);
-    return NextResponse.json(
-      { error: "Generated plan failed validation — please try again" },
-      { status: 502 }
-    );
-  }
-
-  const plan = planResult.data;
-
-  // ── Step 9: Deactivate old plans and save new one ───────────────────────────
-  await adminClient
-    .from("training_plans")
-    .update({ is_active: false })
-    .eq("user_id", userId);
-
-  const { error: planError } = await adminClient.from("training_plans").insert({
-    user_id: userId,
-    generated_at: plan.generatedAt,
-    prompt_version: plan.promptVersion,
-    weekly_plan: plan.weeklyPlan,
-    reasoning: plan.reasoning,
-    is_active: true,
-  });
-
-  if (planError) {
-    console.error("training_plans insert failed:", planError.message);
-    return NextResponse.json({ error: "Failed to save training plan" }, { status: 500 });
   }
 
   return NextResponse.json(

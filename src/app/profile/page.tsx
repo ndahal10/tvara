@@ -8,6 +8,106 @@ import { UserProfileSchema } from '@/lib/schemas';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ThemeToggle from '@/components/ThemeToggle';
 
+// ─── Strava section ───────────────────────────────────────────────────────────
+
+function StravaSection({ userId }: { userId: string }) {
+  const [connected, setConnected]     = useState<boolean | null>(null);
+  const [lastSynced, setLastSynced]   = useState<string | null>(null);
+  const [syncing, setSyncing]         = useState(false);
+  const [syncMsg, setSyncMsg]         = useState('');
+
+  useEffect(() => {
+    async function fetchStatus() {
+      try {
+        const supabase = createClient();
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+        const res = await fetch('/api/strava/status', {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        setConnected(data.connected);
+        setLastSynced(data.lastSyncedAt);
+      } catch {
+        setConnected(false);
+      }
+    }
+    fetchStatus();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  async function handleSync() {
+    setSyncing(true);
+    setSyncMsg('');
+    try {
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('No session');
+      const res = await fetch('/api/strava/sync', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Sync failed');
+      const n = data.imported as number;
+      if (n === 0) {
+        setSyncMsg('Already up to date');
+      } else {
+        const runsPart = `${n} new run${n === 1 ? '' : 's'} imported`;
+        setSyncMsg(data.planGenerated ? `${runsPart} — plan updated` : runsPart);
+      }
+      setLastSynced(new Date().toISOString());
+    } catch (err) {
+      setSyncMsg(err instanceof Error ? err.message : 'Sync failed. Try again.');
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  if (connected === null) return null;
+
+  return (
+    <section>
+      <SectionLabel number="03" title="Integrations" />
+      <div className="mt-6 flex items-start justify-between gap-6">
+        <div>
+          <p className="text-sm font-semibold text-black dark:text-white tracking-wide">Strava</p>
+          <p className="text-xs text-black/40 dark:text-white/40 mt-0.5 tracking-wide">
+            {connected
+              ? lastSynced
+                ? `Last synced ${new Date(lastSynced).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+                : 'Connected — never synced'
+              : 'Import runs automatically from your Strava account.'}
+          </p>
+          {syncMsg && (
+            <p className="text-xs mt-2 font-semibold tracking-wide text-emerald-600 dark:text-emerald-400">
+              {syncMsg}
+            </p>
+          )}
+        </div>
+
+        {connected ? (
+          <button
+            onClick={handleSync}
+            disabled={syncing}
+            className="flex-shrink-0 border border-black/20 dark:border-white/20 hover:border-[#8d0b0b] disabled:opacity-40 text-black dark:text-white text-[10px] font-bold tracking-widest uppercase px-5 py-2.5 transition-colors"
+          >
+            {syncing ? 'SYNCING…' : 'SYNC RUNS'}
+          </button>
+        ) : (
+          <a
+            href="/api/strava/connect"
+            className="flex-shrink-0 border border-black/20 dark:border-white/20 hover:border-[#8d0b0b] text-black dark:text-white text-[10px] font-bold tracking-widest uppercase px-5 py-2.5 transition-colors"
+          >
+            CONNECT
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type RunLogRow = {
@@ -647,6 +747,9 @@ function ProfilePage() {
             )}
           </div>
         </section>
+
+        {/* ── 03 Integrations ──────────────────────────────────────────── */}
+        <StravaSection userId={user!.id} />
 
       </div>
     </div>
