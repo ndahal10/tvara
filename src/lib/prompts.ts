@@ -3,7 +3,7 @@ import { sanitizeUserText } from "@/lib/sanitize";
 
 // ─── Versioning ───────────────────────────────────────────────────────────────
 
-export const PROMPT_VERSION = "1.4.0";
+export const PROMPT_VERSION = "1.5.0";
 
 export interface PromptPayload {
   system: string;
@@ -16,6 +16,23 @@ function formatPace(minsPerMile: number): string {
   const m = Math.floor(minsPerMile);
   const s = Math.round((minsPerMile - m) * 60).toString().padStart(2, "0");
   return `${m}:${s}`;
+}
+
+// ─── Actual weekly mileage ────────────────────────────────────────────────────
+//
+// Computes average weekly mileage from log history. Returns null when there
+// isn't enough data (fewer than 2 runs or less than a week of history) so the
+// caller can fall back to the self-reported profile value.
+
+function computeWeeklyMileage(logs: RunLog[]): number | null {
+  if (logs.length < 2) return null;
+  const sorted = [...logs].sort((a, b) => a.date.localeCompare(b.date));
+  const daySpan =
+    (new Date(sorted[sorted.length - 1].date).getTime() - new Date(sorted[0].date).getTime()) /
+    (1000 * 60 * 60 * 24);
+  if (daySpan < 6) return null;
+  const totalMiles = sorted.reduce((sum, l) => sum + l.distanceMiles, 0);
+  return Math.round((totalMiles / (daySpan / 7)) * 10) / 10;
 }
 
 // ─── Log summariser ───────────────────────────────────────────────────────────
@@ -235,7 +252,7 @@ feeling adjustment effect, how to improve accuracy next time. No intro or closin
     ? `${referenceRun.distanceMiles.toFixed(1)} mi at ${formatPace(referenceRun.paceMinPerMile)} /mi (${referenceRun.date})`
     : "none — VDOT estimated from fitness profile";
 
-  const user = `Review these predictions for ${profile.name}.
+  const user = `Review these predictions for ${sanitizeUserText(profile.name)}.
 
 ## Data
 - Reference run: ${refRunText}
@@ -315,16 +332,21 @@ Constraints:
     ? (profile.weightLbs / (profile.heightInches ** 2) * 703).toFixed(1)
     : null;
 
+  const actualMileage = computeWeeklyMileage(recentLogs);
+  const mileageLine = actualMileage !== null
+    ? `${actualMileage} miles/week (computed from recent logs — use this for the 10% rule; self-reported at signup: ${profile.weeklyMileageMiles} miles/week)`
+    : `${profile.weeklyMileageMiles} miles/week (self-reported; not enough log history to compute actual)`;
+
   const user = `Generate a one-week training plan for the following athlete.
 
 ## Athlete Profile
-- Name: ${profile.name}
+- Name: ${sanitizeUserText(profile.name)}
 - Age: ${profile.age}
 - Gender: ${profile.gender === "prefer_not_to_say" ? "not specified" : profile.gender.replace("_", " ")}
 - Height: ${profile.heightInches ? `${Math.floor(profile.heightInches / 12)}'${profile.heightInches % 12}"` : "not specified"}
 - Weight: ${profile.weightLbs} lbs${bmi ? ` (BMI ${bmi})` : ""}
 - Fitness level: ${profile.fitnessLevel}
-- Current weekly mileage: ${profile.weeklyMileageMiles} miles
+- Current weekly mileage: ${mileageLine}
 - Available training days per week: ${profile.availabilityDays}
 - Preferred run time: ${profile.preferredRunTime ?? "no preference"}
 - Terrain preference: ${profile.terrainPreference ?? "no preference"}

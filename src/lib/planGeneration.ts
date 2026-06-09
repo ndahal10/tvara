@@ -8,9 +8,14 @@ import { buildPrompt, PROMPT_VERSION } from "./prompts";
 
 const anthropic = new Anthropic();
 
+// No .max() here — same pattern as calibration-run: let Zod parse succeed,
+// then truncate to the strict TrainingPlanSchema limits before saving.
+const PLAN_DESCRIPTION_MAX = 300;
+const PLAN_REASONING_MAX   = 2000;
+
 export const ClaudeOutputSchema = z.object({
-  weeklyPlan: z.array(PlannedRunSchema.extend({ description: z.string().max(600) })),
-  reasoning: z.string().max(4000),
+  weeklyPlan: z.array(PlannedRunSchema.extend({ description: z.string() })),
+  reasoning: z.string(),
 });
 
 export const DAILY_PLAN_LIMIT = 2;
@@ -126,7 +131,11 @@ export async function generateAndSavePlan(
   if (!response.parsed_output) throw new Error("Claude returned an empty response");
 
   const planResult = TrainingPlanSchema.safeParse({
-    ...response.parsed_output,
+    weeklyPlan: response.parsed_output.weeklyPlan.map((run) => ({
+      ...run,
+      description: run.description.slice(0, PLAN_DESCRIPTION_MAX),
+    })),
+    reasoning: response.parsed_output.reasoning.slice(0, PLAN_REASONING_MAX),
     generatedAt: new Date().toISOString(),
     promptVersion: PROMPT_VERSION,
   });

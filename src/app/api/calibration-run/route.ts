@@ -5,13 +5,17 @@ import { z } from "zod";
 import { adminClient } from "@/lib/supabase/admin";
 import { CalibrationPrescriptionSchema } from "@/lib/schemas";
 
-// Looser schema for Claude output — no .max() so Zod never rejects a slightly
-// long string and leaves parsed_output undefined. The strict schema is used
-// only when saving to the DB.
+// Schema for Claude output: no .max() so Zod never fails on a slightly
+// long string. Length is enforced post-parse (see DESCRIPTION_MAX /
+// WHAT_TO_TRACK_MAX below). The strict CalibrationPrescriptionSchema is
+// used only when saving to the DB.
+const DESCRIPTION_MAX = 600;
+const WHAT_TO_TRACK_MAX = 300;
+
 const CalibrationOutputSchema = z.object({
   distanceMiles: z.number().positive().max(10),
-  description: z.string().max(1200),
-  whatToTrack: z.string().max(600),
+  description: z.string(),
+  whatToTrack: z.string(),
 });
 import type { UserProfile } from "@/lib/schemas";
 import { buildCalibrationPrompt } from "@/lib/prompts";
@@ -78,7 +82,7 @@ async function handler(req: NextRequest) {
   try {
     const response = await anthropic.messages.parse({
       model: "claude-sonnet-4-6",
-      max_tokens: 2048,
+      max_tokens: 450,
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
       output_config: {
@@ -90,7 +94,20 @@ async function handler(req: NextRequest) {
       return NextResponse.json({ error: "Calibration generation failed" }, { status: 502 });
     }
 
-    prescription = response.parsed_output;
+    const truncated = {
+      ...response.parsed_output,
+      description: response.parsed_output.description.slice(0, DESCRIPTION_MAX),
+      whatToTrack: response.parsed_output.whatToTrack.slice(0, WHAT_TO_TRACK_MAX),
+    };
+
+    // Validate against the strict schema before saving (catches e.g. distanceMiles > 10)
+    const validated = CalibrationPrescriptionSchema.safeParse(truncated);
+    if (!validated.success) {
+      console.error("Calibration output failed schema validation:", validated.error.issues);
+      return NextResponse.json({ error: "Calibration generation failed" }, { status: 502 });
+    }
+
+    prescription = validated.data;
   } catch (err) {
     console.error("Claude calibration call failed:", err instanceof Error ? err.message : String(err));
     return NextResponse.json({ error: "Calibration generation failed" }, { status: 502 });

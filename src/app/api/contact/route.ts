@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminClient } from '@/lib/supabase/admin';
+import { sanitizeUserText } from '@/lib/sanitize';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { z } from 'zod';
 
 const ContactSchema = z.object({
@@ -9,6 +11,11 @@ const ContactSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  // 5 submissions per IP per hour
+  if (!checkRateLimit(`contact:${getClientIp(req)}`, 5, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: 'Too many requests — try again later.' }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await req.json();
@@ -26,7 +33,7 @@ export async function POST(req: NextRequest) {
 
   const { error } = await adminClient
     .from('contact_messages')
-    .insert(result.data);
+    .insert({ ...result.data, message: sanitizeUserText(result.data.message) });
 
   if (error) {
     console.error('[contact] insert failed:', error.message);

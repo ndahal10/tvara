@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminClient } from '@/lib/supabase/admin';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { z } from 'zod';
 
 const WaitlistSchema = z.object({
@@ -9,6 +10,11 @@ const WaitlistSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  // 3 submissions per IP per hour — prevents bulk fake signups
+  if (!checkRateLimit(`waitlist:${getClientIp(req)}`, 3, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: 'Too many requests — try again later.' }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await req.json();
