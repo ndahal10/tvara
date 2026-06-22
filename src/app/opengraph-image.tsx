@@ -83,7 +83,7 @@ export default async function Image() {
               fontWeight: 600,
             }}
           >
-            AI-Powered Running Coach
+            Adaptive Running Coach
           </div>
           <div
             style={{

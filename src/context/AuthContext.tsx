@@ -21,14 +21,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const supabase = createClient();
 
-    // Get the initial session state on mount.
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user);
-      setLoading(false);
-    });
-
-    // onAuthStateChange fires once immediately with the current session,
-    // then again on every sign-in / sign-out / token refresh.
+    // onAuthStateChange fires once immediately with INITIAL_SESSION (reads
+    // the current session from cookies), then again on every sign-in /
+    // sign-out / token refresh. Using this as the single source of truth
+    // avoids a race with a parallel getUser() call: if getUser() resolved
+    // after INITIAL_SESSION fired with null, ProtectedRoute would briefly
+    // redirect to /login before the real user arrived.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setUser(session?.user ?? null);

@@ -594,11 +594,14 @@ function ProfilePage() {
     <div className="min-h-screen bg-white dark:bg-[#181510] transition-colors duration-300">
 
       {/* Nav */}
-      <nav className="flex items-center justify-between px-8 py-6">
-        <Link href="/dashboard"
-          className="text-black dark:text-white text-xl font-bold tracking-widest uppercase hover:opacity-70 transition-opacity">
-          Tvara
+      <nav className="flex items-center justify-between px-8 py-5 border-b border-black/[0.07] dark:border-white/[0.07]">
+        <Link href="/dashboard" className="flex items-center gap-2 text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white transition-colors">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 3L5 8l5 5" />
+          </svg>
+          <span className="text-[11px] font-bold tracking-[0.15em] uppercase">Dashboard</span>
         </Link>
+        <span className="text-black dark:text-white text-sm font-bold tracking-[0.2em] uppercase">Profile</span>
         <ThemeToggle />
       </nav>
 
@@ -609,10 +612,6 @@ function ProfilePage() {
           <h1 className="font-display text-black dark:text-white text-[clamp(56px,10vw,88px)] leading-none uppercase tracking-tight">
             YOUR<br /><span className="text-[#8d0b0b]">PROFILE.</span>
           </h1>
-          <Link href="/dashboard"
-            className="inline-block mt-4 text-[10px] font-bold text-black/30 dark:text-white/30 hover:text-black/60 dark:hover:text-white/60 uppercase tracking-[0.25em] transition-colors">
-            ← Back to dashboard
-          </Link>
         </div>
 
         {fetchError && (

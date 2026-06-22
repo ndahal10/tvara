@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -109,10 +109,14 @@ function SectionLabel({ number, title }: { number: string; title: string }) {
 
 function Nav({ right }: { right?: React.ReactNode }) {
   return (
-    <nav className="flex items-center justify-between px-8 py-6">
-      <Link href="/dashboard" className="text-black dark:text-white text-xl font-bold tracking-widest uppercase hover:opacity-70 transition-opacity">
-        Tvara
+    <nav className="flex items-center justify-between px-8 py-5 border-b border-black/[0.07] dark:border-white/[0.07]">
+      <Link href="/dashboard" className="flex items-center gap-2 text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white transition-colors">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10 3L5 8l5 5" />
+        </svg>
+        <span className="text-[11px] font-bold tracking-[0.15em] uppercase">Dashboard</span>
       </Link>
+      <span className="text-black dark:text-white text-sm font-bold tracking-[0.2em] uppercase">Log Run</span>
       <div className="flex items-center gap-4">
         {right}
         <ThemeToggle />
@@ -627,7 +631,9 @@ function LogForm() {
 export default function LogPage() {
   return (
     <ProtectedRoute>
-      <LogForm />
+      <Suspense fallback={null}>
+        <LogForm />
+      </Suspense>
     </ProtectedRoute>
   );
 }

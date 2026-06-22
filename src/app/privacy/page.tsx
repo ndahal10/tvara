@@ -52,7 +52,7 @@ export default function PrivacyPage() {
             <ul className="mt-3 space-y-1.5 list-disc list-inside">
               <li><strong className="text-white/90">Supabase</strong> — authentication and database hosting (EU/US data centers)</li>
               <li><strong className="text-white/90">Vercel</strong> — web application hosting and edge delivery</li>
-              <li><strong className="text-white/90">Anthropic</strong> — AI inference for training plan generation; your run data and profile are sent to their API to generate plans</li>
+              <li><strong className="text-white/90">Anthropic</strong> — plan generation infrastructure; your run data and profile are sent to their API to generate training plans</li>
             </ul>
           </section>
 

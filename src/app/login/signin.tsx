@@ -38,7 +38,11 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(
+    searchParams.get('error') === 'auth_callback_error'
+      ? 'Sign-in failed. Please try again.'
+      : ''
+  );
   const [loading, setLoading] = useState(false);
 
   // waitlist-only

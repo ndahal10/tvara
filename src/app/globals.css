@@ -70,6 +70,24 @@ button, [role="button"] {
 .animate-fade-up          { animation: fade-up       0.7s cubic-bezier(0.16,1,0.3,1) both; }
 .animate-fade-in          { animation: fade-in       0.6s ease both; }
 
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.animate-ticker { animation: ticker 28s linear infinite; }
+.ticker-container:hover .animate-ticker { animation-play-state: paused; }
+
+/* ── Scroll reveal ── */
+.reveal {
+  opacity: 0;
+  transition: opacity 0.75s cubic-bezier(0.16,1,0.3,1), transform 0.75s cubic-bezier(0.16,1,0.3,1);
+}
+.reveal-up    { transform: translateY(40px); }
+.reveal-left  { transform: translateX(-40px); }
+.reveal-right { transform: translateX(40px); }
+.reveal-none  { transform: none; }
+.reveal-visible { opacity: 1 !important; transform: translate(0,0) !important; }
+
 .delay-100  { animation-delay: 0.1s; }
 .delay-200  { animation-delay: 0.2s; }
 .delay-300  { animation-delay: 0.3s; }

@@ -26,10 +26,10 @@ export const metadata: Metadata = {
     default: 'Tvara — Train Smarter. Race Faster.',
     template: '%s — Tvara',
   },
-  description: 'AI-powered adaptive running coach. Personalized training plans built around your data, not a generic template.',
+  description: 'Adaptive running coach. Personalized training plans built around your data, not a generic template.',
   openGraph: {
     title: 'Tvara — Train Smarter. Race Faster.',
-    description: 'AI-powered adaptive running coach. Personalized training plans built around your data, not a generic template.',
+    description: 'Adaptive running coach. Personalized training plans built around your data, not a generic template.',
     siteName: 'Tvara',
     locale: 'en_US',
     type: 'website',
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Tvara — Train Smarter. Race Faster.',
-    description: 'AI-powered adaptive running coach.',
+    description: 'Adaptive running coach. Train smarter, race faster.',
   },
 };
 

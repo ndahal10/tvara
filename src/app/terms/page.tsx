@@ -51,7 +51,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-white font-semibold text-base uppercase tracking-widest mb-3">5. Health Disclaimer</h2>
-            <p>Tvara provides AI-generated training suggestions for informational purposes only. It is not a substitute for professional medical or coaching advice. Consult a qualified professional before beginning any training program, especially if you have a medical condition or injury history.</p>
+            <p>Tvara provides automated training suggestions for informational purposes only. It is not a substitute for professional medical or coaching advice. Consult a qualified professional before beginning any training program, especially if you have a medical condition or injury history.</p>
             <p className="mt-3">You assume full responsibility for any physical activity undertaken based on Tvara&apos;s suggestions.</p>
           </section>
 
